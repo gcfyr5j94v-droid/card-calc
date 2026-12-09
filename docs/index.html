@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حاسبة البطاقة</title>
+<meta name="description" content="احسب سعر البنك الفعلي وكم وفّرت عند الشراء من تركيا ببطاقتك العراقية">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f7f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="حاسبة البطاقة">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+/* خط احتياطي محلي: إذا كان IBM Plex مثبتاً على الجهاز يُستخدم بدون إنترنت، وإلا خط النظام العربي */
+@font-face{font-family:"Plex Local";src:local("IBM Plex Sans Arabic"),local("IBMPlexSansArabic-Regular");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex Local";src:local("IBM Plex Sans Arabic SemiBold"),local("IBMPlexSansArabic-SemiBold");font-weight:600;font-display:swap}
+@font-face{font-family:"Plex Local";src:local("IBM Plex Sans Arabic Bold"),local("IBMPlexSansArabic-Bold");font-weight:700;font-display:swap}
+:root{
+  --bg:#f4f7f5;--card:#ffffff;--card2:#eef3f0;--text:#17221d;--muted:#5d6b64;--line:#dde6e1;
+  --primary:#2f7d5b;--primary-2:#256a4c;--primary-soft:#e3f1ea;--on-primary:#ffffff;
+  --green:#1e8a4c;--red:#c0392b;--red-soft:#fbeaea;--amber:#a86a00;--amber-soft:#fff4dc;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(20,60,40,.06);
+  --radius:18px;--nav-h:64px;
+  --font:"IBM Plex Sans Arabic","Plex Local","SF Arabic","Geeza Pro","Segoe UI",Tahoma,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0f1512;--card:#18211c;--card2:#1f2a24;--text:#e8efeb;--muted:#93a39b;--line:#2a3730;
+    --primary:#4fb487;--primary-2:#5fc497;--primary-soft:#1d3328;--on-primary:#06140d;
+    --green:#4cd98a;--red:#ff6b6b;--red-soft:#3a1f1f;--amber:#f2b648;--amber-soft:#3a2f17;
+    --shadow:0 1px 2px rgba(0,0,0,.3);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.55}
+body{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--green)}.neg{color:var(--red)}.muted{color:var(--muted)}
+.small{font-size:.85rem}.center{text-align:center}
+
+/* شاشة التحميل */
+#splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg);transition:opacity .25s}
+#splash.hide{opacity:0;pointer-events:none}
+#splash .logo{width:76px;height:76px;border-radius:20px;background:var(--primary);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
+#splash .logo i{display:block;width:44px;height:30px;border-radius:6px;background:#fff;position:relative}
+#splash .logo i::after{content:"";position:absolute;left:0;right:0;top:7px;height:6px;background:var(--primary-2)}
+#splash b{font-size:1.15rem}
+
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:10px 16px 8px;min-height:52px}
+header.top h1{font-size:1.15rem;margin:0;font-weight:700;flex:1}
+.icon-btn{border:0;color:var(--text);background:var(--card);box-shadow:var(--shadow);width:40px;height:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.icon-btn svg{width:22px;height:22px}
+main{padding:4px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px);max-width:640px;margin:0 auto}
+.view{display:none;animation:fade .18s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.card h2{font-size:1rem;margin:0 0 10px;font-weight:600}
+.card h3{font-size:.95rem;margin:0 0 6px;font-weight:600}
+.hero{background:var(--primary);color:var(--on-primary);text-align:center;padding:22px 16px}
+.hero .lbl{opacity:.85;font-size:.95rem}
+.hero .big{font-size:2.6rem;font-weight:700;line-height:1.2;margin:4px 0}
+.hero .sub{opacity:.85;font-size:.9rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:var(--card2);border-radius:14px;padding:12px}
+.stat .k{font-size:.82rem;color:var(--muted)}
+.stat .v{font-size:1.3rem;font-weight:700}
+.rows{display:flex;flex-direction:column}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .v{font-weight:600;font-size:1.05rem}
+.row.total .v{font-size:1.35rem}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--primary);color:var(--on-primary);font-weight:600;font-size:1.05rem;cursor:pointer;text-decoration:none;padding:10px 16px}
+.btn:active{transform:scale(.985)}
+.btn.xl{min-height:64px;font-size:1.2rem;border-radius:18px}
+.btn.ghost{background:var(--primary-soft);color:var(--primary)}
+.btn.danger{background:var(--red-soft);color:var(--red)}
+.btn.sm{min-height:40px;font-size:.92rem;width:auto;padding:6px 14px;border-radius:11px}
+.btn-row{display:flex;gap:10px;margin-top:12px}
+.btn-row>*{flex:1}
+
+label.f{display:block;margin-bottom:12px}
+label.f>span{display:block;font-size:.9rem;color:var(--muted);margin-bottom:5px}
+.inp{width:100%;min-height:50px;border:1.5px solid var(--line);background:var(--card);border-radius:13px;padding:10px 14px;font-size:1.15rem;outline:none}
+.inp:focus{border-color:var(--primary)}
+.inp.n{direction:ltr;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+textarea.inp{min-height:96px;font-size:.95rem;line-height:1.5;resize:vertical}
+.seg{display:flex;background:var(--card2);border-radius:13px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--card);box-shadow:var(--shadow);color:var(--primary)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips button{min-height:44px;min-width:70px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;font-weight:600;cursor:pointer;direction:ltr}
+.chips button.on{border-color:var(--primary);color:var(--primary);background:var(--primary-soft)}
+
+.alert{border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:.95rem}
+.alert.warn{background:var(--amber-soft);color:var(--amber)}
+.alert.bad{background:var(--red-soft);color:var(--red)}
+.alert.good{background:var(--primary-soft);color:var(--primary)}
+.alert.info{background:var(--card2);color:var(--text)}
+.alert b{font-weight:700}
+
+.list-item{padding:12px 0;border-bottom:1px solid var(--line)}
+.list-item:last-child{border-bottom:0}
+.li-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.li-name{font-weight:600}
+.li-meta{font-size:.85rem;color:var(--muted);margin-top:2px}
+.li-actions{display:flex;gap:8px;margin-top:8px}
+.tag{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:20px;background:var(--card2);color:var(--muted);margin-inline-start:6px;vertical-align:middle}
+.tag.t{background:var(--primary-soft);color:var(--primary)}
+
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.menu-grid a{display:flex;flex-direction:column;gap:6px;background:var(--card);box-shadow:var(--shadow);border-radius:var(--radius);padding:16px;text-decoration:none;color:var(--text);min-height:104px}
+.menu-grid a svg{width:28px;height:28px;color:var(--primary)}
+.menu-grid a b{font-size:1rem}
+.menu-grid a span{font-size:.8rem;color:var(--muted)}
+
+nav.bottom{position:fixed;bottom:0;left:0;right:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));padding-left:calc(6px + env(safe-area-inset-left));padding-right:calc(6px + env(safe-area-inset-right))}
+nav.bottom a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center;text-decoration:none;color:var(--muted);font-size:.72rem;font-weight:600;border-radius:12px}
+nav.bottom a svg{width:24px;height:24px}
+nav.bottom a.on{color:var(--primary)}
+nav.bottom a.fab{color:var(--on-primary)}
+nav.bottom a.fab .bub{width:46px;height:46px;border-radius:16px;background:var(--primary);display:flex;align-items:center;justify-content:center;margin-top:-18px;box-shadow:0 4px 14px rgba(47,125,91,.4)}
+nav.bottom a.fab span{color:var(--muted)}
+nav.bottom a.fab.on span{color:var(--primary)}
+
+#toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.2s;z-index:50;font-size:.95rem;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+dialog{border:0;border-radius:20px;padding:0;width:min(560px,94vw);max-height:88vh;background:var(--card);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .dlg{padding:18px;overflow:auto;max-height:88vh}
+dialog h2{margin:0 0 12px;font-size:1.1rem}
+.hidden{display:none!important}
+.empty{color:var(--muted);text-align:center;padding:18px 0}
+details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+</style>
+</head>
+<body>
+<div id="splash"><div class="logo"><i></i></div><b>حاسبة البطاقة</b></div>
+
+<header class="top">
+  <button class="icon-btn hidden" id="backBtn" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+  <h1 id="title">حاسبة البطاقة</h1>
+  <a class="icon-btn" href="#settings" aria-label="الأسعار والإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></a>
+</header>
+
+<main>
+<!-- ============ الرئيسية ============ -->
+<section class="view" id="v-home">
+  <div class="card hero">
+    <div class="lbl">رصيد البطاقة الحالي</div>
+    <div class="big num" id="h-balance">0</div>
+    <div class="sub">دينار · يعادل <span class="num" id="h-balance-usd">$0</span> بسعر السوق</div>
+  </div>
+  <a class="btn xl" href="#buy" style="margin-bottom:14px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> شراء جديد</a>
+  <div class="grid2" style="margin-bottom:14px">
+    <div class="stat"><div class="k">ربح هذا الشهر</div><div class="v num" id="h-month">$0</div><div class="small muted" id="h-month-sub"></div></div>
+    <div class="stat"><div class="k">سعر السوق الآن</div><div class="v num" id="h-market">0</div><div class="small muted">البطاقة: <span class="num" id="h-card">0</span></div></div>
+  </div>
+  <div id="h-advice"></div>
+  <div class="card">
+    <h2>آخر شراء</h2>
+    <div id="h-last"></div>
+  </div>
+</section>
+
+<!-- ============ شراء جديد ============ -->
+<section class="view" id="v-buy">
+  <div id="b-saved"></div>
+  <div class="card">
+    <details id="b-sms-box">
+      <summary>📩 لصق رسالة البنك (SMS)</summary>
+      <label class="f" style="margin-top:8px"><span>الصق نص الرسالة هنا</span>
+        <textarea class="inp" id="b-sms" placeholder="مثال: تم خصم 33,755 IQD ... الرصيد المتاح 40,374 IQD"></textarea></label>
+      <button class="btn ghost" id="b-sms-parse" type="button">استخرج المبلغ والرصيد</button>
+      <div id="b-sms-out" style="margin-top:10px"></div>
+    </details>
+  </div>
+  <div class="card">
+    <label class="f"><span>اسم الغرض</span><input class="inp" id="b-name" placeholder="مثلاً: حذاء" autocomplete="off"></label>
+    <label class="f"><span>السعر</span><input class="inp n" id="b-price" inputmode="decimal" placeholder="0"></label>
+    <div class="seg" id="b-cur" style="margin:-4px 0 12px"><button type="button" data-v="TRY" class="on">ليرة ₺</button><button type="button" data-v="USD">دولار $</button></div>
+    <div id="b-fee-warn"></div>
+    <div class="grid2">
+      <label class="f"><span>الرصيد قبل</span><input class="inp n" id="b-before" inputmode="numeric"></label>
+      <label class="f"><span>الرصيد بعد</span><input class="inp n" id="b-after" inputmode="numeric" placeholder="من رسالة البنك"></label>
+    </div>
+    <div id="b-gap"></div>
+    <details>
+      <summary class="small muted">الأسعار والتاريخ لهذه العملية</summary>
+      <div class="grid2" style="margin-top:8px">
+        <label class="f"><span>الدولار بالليرة</span><input class="inp n" id="b-try" inputmode="decimal"></label>
+        <label class="f"><span>سعر السوق (دينار)</span><input class="inp n" id="b-market" inputmode="decimal"></label>
+      </div>
+      <label class="f"><span>التاريخ</span><input class="inp" type="date" id="b-date"></label>
+    </details>
+  </div>
+  <div class="card" id="b-result"></div>
+  <button class="btn xl" id="b-save" type="button">حفظ العملية</button>
+</section>
+
+<!-- ============ تعبئة ============ -->
+<section class="view" id="v-topup">
+  <div id="t-advice"></div>
+  <div class="card">
+    <label class="f"><span>كم دينار أُضيف للبطاقة؟</span><input class="inp n" id="t-amount" inputmode="numeric" placeholder="0"></label>
+    <label class="f"><span>بأي سعر اشتريت الدولار؟ (دينار)</span><input class="inp n" id="t-rate" inputmode="decimal"></label>
+    <label class="f"><span>التاريخ</span><input class="inp" type="date" id="t-date"></label>
+    <label class="f"><span>ملاحظة (اختياري)</span><input class="inp" id="t-note" autocomplete="off"></label>
+    <div class="rows" id="t-result"></div>
+  </div>
+  <button class="btn xl" id="t-save" type="button">حفظ التعبئة</button>
+</section>
+
+<!-- ============ السجل ============ -->
+<section class="view" id="v-history">
+  <div class="seg" id="hi-filter" style="margin-bottom:14px"><button data-v="all" class="on">الكل</button><button data-v="purchase">مشتريات</button><button data-v="topup">تعبئات</button></div>
+  <div class="card" id="hi-totals"></div>
+  <div class="card" id="hi-list"></div>
+</section>
+
+<!-- ============ المزيد ============ -->
+<section class="view" id="v-more">
+  <div class="menu-grid">
+    <a href="#gaps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/></svg><b>كشف الفروق</b><span>رصيد لا يطابق المسجّل</span></a>
+    <a href="#plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><b>تخطيط شراء</b><span>كم أعبّي قبل الشراء</span></a>
+    <a href="#convert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg><b>محوّل</b><span>دولار · ليرة · دينار</span></a>
+    <a href="#profit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg><b>الربح</b><span>كم أوفّر لكل مبلغ</span></a>
+    <a href="#monthly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>ملخص شهري</b><span>صرف وتوفير وأسوأ شراء</span></a>
+    <a href="#settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><b>الأسعار والنسخ</b><span>الأسعار، تصدير واستيراد</span></a>
+  </div>
+</section>
+
+<!-- ============ كشف الفروق ============ -->
+<section class="view" id="v-gaps">
+  <div class="card">
+    <h2>افحص رصيدك الآن</h2>
+    <p class="small muted" style="margin-top:0">اكتب الرصيد الذي تراه في تطبيق البنك وقارنه بالرصيد المسجّل (<span class="num" id="g-recorded"></span> دينار).</p>
+    <label class="f"><span>الرصيد حسب البنك</span><input class="inp n" id="g-actual" inputmode="numeric" placeholder="0"></label>
+    <div id="g-live"></div>
+  </div>
+  <div class="card">
+    <h2>فروق في السجل</h2>
+    <p class="small muted" style="margin-top:0">كل مرة لا يطابق فيها "الرصيد قبل" آخر رصيد مسجّل.</p>
+    <div id="g-list"></div>
+  </div>
+</section>
+
+<!-- ============ تخطيط شراء ============ -->
+<section class="view" id="v-plan">
+  <div class="card">
+    <label class="f"><span>سعر الغرض</span><input class="inp n" id="p-price" inputmode="decimal" placeholder="0"></label>
+    <div class="seg" id="p-cur" style="margin:-4px 0 12px"><button type="button" data-v="TRY" class="on">ليرة ₺</button><button type="button" data-v="USD">دولار $</button></div>
+    <label class="f"><span>هامش أمان %</span><input class="inp n" id="p-margin" inputmode="decimal"></label>
+    <div class="chips" id="p-margin-chips"><button data-v="0">0%</button><button data-v="2">2%</button><button data-v="3">3%</button><button data-v="5">5%</button></div>
+    <div id="p-out"></div>
+  </div>
+</section>
+
+<!-- ============ محوّل ============ -->
+<section class="view" id="v-convert">
+  <div class="card">
+    <label class="f"><span>المبلغ</span><input class="inp n" id="c-amount" inputmode="decimal" placeholder="0"></label>
+    <div class="seg" id="c-cur" style="margin:-4px 0 12px"><button type="button" data-v="USD" class="on">دولار</button><button type="button" data-v="TRY">ليرة</button><button type="button" data-v="IQD">دينار</button></div>
+    <div id="c-out"></div>
+  </div>
+</section>
+
+<!-- ============ الربح ============ -->
+<section class="view" id="v-profit">
+  <div class="card">
+    <label class="f"><span>المبلغ بالدولار</span><input class="inp n" id="r-amount" inputmode="decimal" value="100"></label>
+    <div class="chips" id="r-chips"><button data-v="100" class="on">$100</button><button data-v="500">$500</button><button data-v="1000">$1000</button><button data-v="2000">$2000</button></div>
+    <div id="r-out"></div>
+  </div>
+</section>
+
+<!-- ============ ملخص شهري ============ -->
+<section class="view" id="v-monthly"><div id="m-list"></div></section>
+
+<!-- ============ الإعدادات ============ -->
+<section class="view" id="v-settings">
+  <div class="card">
+    <h2>الأسعار العامة</h2>
+    <label class="f"><span>الدولار بالليرة التركية</span><input class="inp n" id="s-try" inputmode="decimal"></label>
+    <label class="f"><span>الدولار بالسوق (دينار)</span><input class="inp n" id="s-market" inputmode="decimal"></label>
+    <label class="f"><span>الدولار الرسمي (دينار)</span><input class="inp n" id="s-official" inputmode="decimal"></label>
+    <label class="f"><span>سعر البطاقة المعتاد (دينار)</span><input class="inp n" id="s-card" inputmode="decimal"></label>
+    <label class="f"><span>رصيد البطاقة الحالي (دينار)</span><input class="inp n" id="s-balance" inputmode="numeric"></label>
+    <button class="btn" id="s-save" type="button">حفظ الأسعار</button>
+  </div>
+  <div class="card">
+    <h2>النسخة الاحتياطية</h2>
+    <p class="small muted" style="margin-top:0">البيانات محفوظة على هذا الجهاز فقط. صدّر نسخة بين فترة وأخرى.</p>
+    <div class="btn-row"><button class="btn ghost" id="s-export" type="button">تصدير JSON</button><button class="btn ghost" id="s-copy" type="button">نسخ النص</button></div>
+    <div class="btn-row"><button class="btn ghost" id="s-import" type="button">استيراد ملف</button><button class="btn ghost" id="s-paste" type="button">لصق نص</button></div>
+    <input type="file" id="s-file" accept=".json,application/json" class="hidden">
+  </div>
+  <div class="card">
+    <h2>متقدّم</h2>
+    <div class="btn-row"><button class="btn danger" id="s-seed" type="button">تحميل البيانات الأولية</button><button class="btn danger" id="s-wipe" type="button">مسح الكل</button></div>
+    <p class="small muted center" id="s-ver"></p>
+  </div>
+</section>
+</main>
+
+<nav class="bottom" id="nav">
+  <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>الرئيسية</a>
+  <a href="#topup" data-v="topup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2"/></svg>تعبئة</a>
+  <a href="#buy" data-v="buy" class="fab"><div class="bub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><span>شراء</span></a>
+  <a href="#history" data-v="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>السجل</a>
+  <a href="#more" data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>المزيد</a>
+</nav>
+
+<dialog id="dlg"><div class="dlg" id="dlg-body"></div></dialog>
+<div id="toast"></div>
+
+<script>
+/*CALC-START*/
+/* منطق الحساب: دوال نقية بدون DOM، تُختبر بـ node (tests/calc.test.js) */
+(function (root) {
+  'use strict';
+
+  function normDigits(s) {
+    return String(s == null ? '' : s)
+      .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+      .replace(/٬/g, ',')   // ٬ فاصل الآلاف العربي
+      .replace(/٫/g, '.')   // ٫ الفاصلة العشرية العربية
+      .replace(/،/g, ',');  // ، الفاصلة العربية
+  }
+
+  function parseNum(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : NaN;
+    var s = normDigits(v).replace(/[\s,_  ]/g, '');
+    if (!s || !/^-?\d*\.?\d+$/.test(s)) return NaN;
+    return Number(s);
+  }
+
+  function ok(n) { return typeof n === 'number' && isFinite(n); }
+  function pos(n) { return ok(n) && n > 0; }
+
+  function toUSD(price, currency, tryRate) {
+    if (!pos(price)) return NaN;
+    if (currency === 'USD') return price;
+    return pos(tryRate) ? price / tryRate : NaN;
+  }
+
+  /* حساب عملية شراء */
+  function calcPurchase(p) {
+    var deducted = p.before - p.after;
+    var usd = toUSD(p.price, p.currency, p.tryRate);
+    var r = {
+      deducted: deducted,
+      usd: usd,
+      bankRate: deducted / usd,
+      costUSD: deducted / p.market,
+      costTRY: (deducted / p.market) * p.tryRate,
+      profitUSD: NaN, profitIQD: NaN, profitPct: NaN,
+      overPct: NaN, feeAlert: false, impliedFee: NaN,
+      valid: pos(deducted) && pos(usd) && pos(p.market) && pos(p.tryRate)
+    };
+    r.profitUSD = r.usd - r.costUSD;
+    r.profitIQD = r.profitUSD * p.market;
+    r.profitPct = (r.profitUSD / r.usd) * 100;
+    if (pos(p.cardRate)) {
+      r.overPct = (r.bankRate / p.cardRate - 1) * 100;
+      r.feeAlert = r.valid && r.overPct > 5;
+      r.impliedFee = deducted - usd * p.cardRate;
+    }
+    return r;
+  }
+
+  /* تعبئة: كم دولار كلّفت */
+  function calcTopup(t) {
+    return { usd: pos(t.amount) && pos(t.rate) ? t.amount / t.rate : NaN };
+  }
+
+  function sortRecords(records) {
+    return records.slice().sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      return (a.seq || 0) - (b.seq || 0);
+    });
+  }
+
+  function purchaseResult(rec, cardRate) {
+    return calcPurchase({ price: rec.price, currency: rec.currency, before: rec.before, after: rec.after,
+      tryRate: rec.tryRate, market: rec.market, cardRate: cardRate });
+  }
+
+  /* مقارنة رصيد فعلي برصيد مسجّل */
+  function balanceDiff(actual, recorded, market) {
+    var diff = actual - recorded;
+    var kind = Math.abs(diff) < 1 ? 'match' : (diff > 0 ? 'topup' : 'spend');
+    return { diff: diff, diffUSD: pos(market) ? diff / market : NaN, kind: kind };
+  }
+
+  /* كشف الفروق عبر السجل: الرصيد قبل كل شراء مقابل المتوقّع */
+  function reconcile(records) {
+    var sorted = sortRecords(records), running = null, gaps = [];
+    sorted.forEach(function (r) {
+      if (r.type === 'purchase') {
+        if (running !== null) {
+          var d = balanceDiff(r.before, running, r.market);
+          if (d.kind !== 'match') gaps.push({ id: r.id, date: r.date, name: r.name, seq: r.seq, expected: running,
+            actual: r.before, diff: d.diff, diffUSD: d.diffUSD, kind: d.kind, market: r.market });
+        }
+        running = r.after;
+      } else if (r.type === 'topup' && running !== null) {
+        running += r.amount;
+      }
+    });
+    return gaps;
+  }
+
+  /* متوسط الرسم الثابت من المشتريات الصغيرة */
+  function feeEstimate(records, cardRate, threshold) {
+    threshold = threshold || 20;
+    var fees = [];
+    records.forEach(function (r) {
+      if (r.type !== 'purchase') return;
+      var c = purchaseResult(r, cardRate);
+      if (c.valid && c.usd < threshold) fees.push(c.deducted - c.usd * cardRate);
+    });
+    if (!fees.length) return { avg: NaN, count: 0 };
+    var sum = fees.reduce(function (a, b) { return a + b; }, 0);
+    return { avg: sum / fees.length, count: fees.length };
+  }
+
+  /* تنبيه التعبئة: السعر الحالي مقابل متوسط تعبئاتك */
+  function topupAdvice(records, currentRate) {
+    var amt = 0, usd = 0, n = 0;
+    records.forEach(function (r) {
+      if (r.type === 'topup' && pos(r.amount) && pos(r.rate)) { amt += r.amount; usd += r.amount / r.rate; n++; }
+    });
+    if (!n || !pos(currentRate)) return null;
+    var avg = amt / usd, diff = avg - currentRate;
+    return { avg: avg, count: n, diff: diff, better: diff > 0.5, worse: diff < -0.5 };
+  }
+
+  /* تخطيط شراء: كم أضيف للبطاقة */
+  function planPurchase(p) {
+    var usd = toUSD(p.price, p.currency, p.tryRate);
+    var small = pos(usd) && usd < (p.smallThreshold || 20);
+    var fee = small && pos(p.feeEst) ? p.feeEst : 0;
+    var base = usd * p.cardRate;
+    var need = (base + fee) * (1 + (ok(p.margin) ? p.margin : 0) / 100);
+    var balance = ok(p.balance) ? p.balance : 0;
+    var toAdd = Math.max(0, need - balance);
+    return { usd: usd, base: base, fee: fee, small: small, need: need, needUSD: need / p.market,
+      toAdd: toAdd, toAddUSD: toAdd / p.market, enough: need <= balance, valid: pos(usd) && pos(p.cardRate) && pos(p.market) };
+  }
+
+  /* محوّل */
+  function convert(amount, currency, s) {
+    var rates = [['market', s.market], ['card', s.cardRate], ['official', s.official]];
+    return rates.map(function (x) {
+      var rate = x[1], usd, iqd;
+      if (currency === 'IQD') { iqd = amount; usd = amount / rate; }
+      else { usd = currency === 'USD' ? amount : amount / s.tryRate; iqd = usd * rate; }
+      return { key: x[0], rate: rate, usd: usd, iqd: iqd, try: usd * s.tryRate };
+    });
+  }
+
+  /* الربح لمبلغ بالدولار */
+  function profitCompare(usd, s) {
+    var atCard = usd * s.cardRate, atMarket = usd * s.market, atOfficial = usd * s.official;
+    return { atCard: atCard, atMarket: atMarket, atOfficial: atOfficial,
+      vsMarket: atMarket - atCard, vsMarketUSD: (atMarket - atCard) / s.market,
+      vsOfficial: atOfficial - atCard, vsOfficialUSD: (atOfficial - atCard) / s.market };
+  }
+
+  /* ملخص شهري */
+  function monthly(records, cardRate) {
+    var map = {};
+    records.forEach(function (r) {
+      var k = (r.date || '').slice(0, 7);
+      if (!k) return;
+      var m = map[k] || (map[k] = { month: k, count: 0, spentIQD: 0, usd: 0, profitUSD: 0, profitIQD: 0,
+        topupIQD: 0, topupUSD: 0, topups: 0, worst: null });
+      if (r.type === 'purchase') {
+        var c = purchaseResult(r, cardRate);
+        if (!c.valid) return;
+        m.count++; m.spentIQD += c.deducted; m.usd += c.usd; m.profitUSD += c.profitUSD; m.profitIQD += c.profitIQD;
+        if (!m.worst || c.bankRate > m.worst.bankRate) m.worst = { id: r.id, name: r.name, date: r.date, bankRate: c.bankRate, profitUSD: c.profitUSD };
+      } else if (r.type === 'topup') {
+        var t = calcTopup(r);
+        m.topups++; m.topupIQD += r.amount; if (ok(t.usd)) m.topupUSD += t.usd;
+      }
+    });
+    return Object.keys(map).sort().reverse().map(function (k) { return map[k]; });
+  }
+
+  /* محلل رسائل البنك */
+  var CUR = [
+    { c: 'IQD', re: /^(IQD|د\.?\s?ع|دينار|DINAR)/i, reEnd: /(IQD|د\.?\s?ع\.?|دينار|DINAR)$/i },
+    { c: 'TRY', re: /^(TRY|TL|ليرة|₺)/i, reEnd: /(TRY|TL|ليرة|₺)$/i },
+    { c: 'USD', re: /^(USD|\$|دولار)/i, reEnd: /(USD|\$|دولار)$/i }
+  ];
+  function tagCurrency(text, start, end) {
+    var after = text.slice(end, end + 8).replace(/^[\s:.]+/, '');
+    for (var i = 0; i < CUR.length; i++) if (CUR[i].re.test(after)) return CUR[i].c;
+    var before = text.slice(Math.max(0, start - 8), start).replace(/[\s:]+$/, '');
+    for (var j = 0; j < CUR.length; j++) if (CUR[j].reEnd.test(before)) return CUR[j].c;
+    return null;
+  }
+  var NUM_RE = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g;
+  var BAL_RE = /(الرصيد|رصيدك|رصيد|balance|avl\.?\s*bal|avail(?:able)?|bal\b)/ig;
+  var AMT_RE = /(بمبلغ|مبلغ|خصم|سحب|شراء|amount|amt|debited|charged|purchase|spent)/ig;
+
+  function parseSMS(raw) {
+    var text = normDigits(raw || '');
+    var nums = [], m;
+    NUM_RE.lastIndex = 0;
+    while ((m = NUM_RE.exec(text))) {
+      var prev = text.charAt(m.index - 1), next = text.charAt(m.index + m[0].length);
+      if (/[\/\-*xX#]/.test(prev) || /[\/\-:]/.test(next) && /\d/.test(text.charAt(m.index + m[0].length + 1))) continue; // تواريخ وأوقات وأرقام بطاقات
+      nums.push({ v: parseNum(m[0]), start: m.index, end: m.index + m[0].length, cur: tagCurrency(text, m.index, m.index + m[0].length) });
+    }
+    function firstNumAfter(idx, maxGap, filter) {
+      for (var i = 0; i < nums.length; i++) {
+        var n = nums[i];
+        if (n.start >= idx && n.start - idx <= maxGap && (!filter || filter(n))) return n;
+      }
+      return null;
+    }
+    // الرصيد: آخر كلمة "رصيد" يتبعها رقم (غير أجنبي)
+    var balance = null, bm;
+    BAL_RE.lastIndex = 0;
+    while ((bm = BAL_RE.exec(text))) {
+      var n = firstNumAfter(bm.index + bm[0].length, 40, function (x) { return x.cur !== 'TRY' && x.cur !== 'USD'; });
+      if (n) balance = n;
+    }
+    var rest = nums.filter(function (x) { return x !== balance; });
+    var amount = null;
+    for (var i = 0; i < rest.length; i++) if (rest[i].cur === 'IQD') { amount = rest[i]; break; }
+    if (!amount) {
+      AMT_RE.lastIndex = 0; var am;
+      while (!amount && (am = AMT_RE.exec(text))) {
+        amount = firstNumAfter(am.index + am[0].length, 25, function (x) { return x !== balance && !x.cur; });
+      }
+    }
+    var foreign = null;
+    for (var k = 0; k < rest.length; k++) if (rest[k].cur === 'TRY' || rest[k].cur === 'USD') { foreign = rest[k]; break; }
+    var res = {
+      amount: amount ? amount.v : NaN,
+      balance: balance ? balance.v : NaN,
+      price: foreign ? foreign.v : NaN,
+      currency: foreign ? foreign.cur : null
+    };
+    res.after = res.balance;
+    res.before = ok(res.amount) && ok(res.balance) ? res.balance + res.amount : NaN;
+    res.found = ok(res.amount) || ok(res.balance) || ok(res.price);
+    return res;
+  }
+
+  function fmt(n, d) {
+    if (!ok(n)) return '—';
+    d = d || 0;
+    return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+
+  /* نص المشاركة */
+  function shareText(rec, c) {
+    var cur = rec.currency === 'USD' ? '$' : ' ليرة';
+    var priceStr = rec.currency === 'USD' ? '$' + fmt(rec.price, 2) : fmt(rec.price, 2).replace(/\.00$/, '') + cur;
+    var lines = [
+      '🛒 ' + (rec.name || 'شراء') + ' — ' + rec.date,
+      '💵 السعر: ' + priceStr + (rec.currency === 'USD' ? '' : ' ($' + fmt(c.usd, 2) + ')'),
+      '💳 المخصوم من البطاقة: ' + fmt(c.deducted) + ' دينار',
+      '🏦 سعر البنك الفعلي: ' + fmt(c.bankRate) + ' دينار/$',
+      '📈 سعر السوق: ' + fmt(rec.market) + ' دينار/$',
+      '💲 التكلفة الحقيقية: $' + fmt(c.costUSD, 2) + ' (' + fmt(c.costTRY) + ' ليرة)',
+      (c.profitUSD >= 0 ? '✅ الربح: $' : '🔻 الخسارة: $') + fmt(Math.abs(c.profitUSD), 2) + ' (' + fmt(Math.abs(c.profitIQD)) + ' دينار)',
+      '— حاسبة البطاقة'
+    ];
+    return lines.join('\n');
+  }
+
+  var SEED_SETTINGS = { tryRate: 50.45, market: 1700, official: 1520, cardRate: 1545, balance: 244663, margin: 3 };
+  function seedRecords() {
+    var raw = [
+      ['2026-11-11', 'ايفون', 84500, 'TRY', 2673095, 74129, 50.20, 1690],
+      ['2026-11-15', 'لمبة', 1098, 'TRY', 74129, 40374, 50.50, 1710],
+      ['2026-11-16', 'منتج', 262, 'USD', 520373, 116153, 50.50, 1715],
+      ['2026-11-17', 'شغلة صغيرة', 142, 'TRY', 116153, 111394, 50.42, 1715],
+      ['2026-11-17', 'شغلة', 6744, 'TRY', 451393, 244663, 50.45, 1700]
+    ];
+    return raw.map(function (x, i) {
+      return { id: 'seed' + (i + 1), seq: (i + 1) * 10, type: 'purchase', date: x[0], name: x[1], price: x[2], currency: x[3],
+        before: x[4], after: x[5], tryRate: x[6], market: x[7] };
+    });
+  }
+
+  var api = { normDigits: normDigits, parseNum: parseNum, toUSD: toUSD, calcPurchase: calcPurchase, calcTopup: calcTopup,
+    sortRecords: sortRecords, purchaseResult: purchaseResult, balanceDiff: balanceDiff, reconcile: reconcile,
+    feeEstimate: feeEstimate, topupAdvice: topupAdvice, planPurchase: planPurchase, convert: convert,
+    profitCompare: profitCompare, monthly: monthly, parseSMS: parseSMS, fmt: fmt, shareText: shareText,
+    SEED_SETTINGS: SEED_SETTINGS, seedRecords: seedRecords };
+  root.Calc = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+/*CALC-END*/
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var C = window.Calc, fmt = C.fmt, P = C.parseNum;
+  var KEY = 'cardCalc.v1', VERSION = '1.0.0';
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function N(n, d) { return '<span class="num">' + fmt(n, d) + '</span>'; }
+  function USD(n, d) { return '<span class="num">$' + fmt(n, d == null ? 2 : d) + '</span>'; }
+  function signCls(n) { return n >= 0 ? 'pos' : 'neg'; }
+  function SUSD(n) { return '<span class="num ' + signCls(n) + '">' + (n < 0 ? '−' : '+') + '$' + fmt(Math.abs(n), 2) + '</span>'; }
+  function SIQD(n) { return '<span class="num ' + signCls(n) + '">' + (n < 0 ? '−' : '+') + fmt(Math.abs(n)) + '</span>'; }
+  function row(k, v, cls) { return '<div class="row ' + (cls || '') + '"><span class="muted">' + k + '</span><span class="v">' + v + '</span></div>'; }
+  function toast(msg) { var t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 2200); }
+  function numVal(sel) { return P($(sel).value); }
+  function setNum(sel, n, d) { $(sel).value = C.parseNum(n) === C.parseNum(n) && isFinite(n) ? fmt(n, d || 0) : ''; }
+
+  /* ---------- التخزين ---------- */
+  var state;
+  function fresh(withSeed) {
+    return { v: 1, seq: 100, settings: Object.assign({}, C.SEED_SETTINGS), records: withSeed ? C.seedRecords() : [] };
+  }
+  function load() {
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.settings && Array.isArray(s.records)) return s; } catch (e) {}
+    return fresh(true);
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('تعذّر الحفظ على الجهاز'); } }
+  function nextSeq() { state.seq = (state.seq || 100) + 10; return state.seq; }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function S() { return state.settings; }
+  function sorted() { return C.sortRecords(state.records); }
+  function purchases() { return sorted().filter(function (r) { return r.type === 'purchase'; }); }
+  function res(r) { return C.purchaseResult(r, S().cardRate); }
+  function find(id) { return state.records.filter(function (r) { return r.id === id; })[0]; }
+
+  /* ---------- التنقّل ---------- */
+  var TITLES = { home: 'حاسبة البطاقة', buy: 'شراء جديد', topup: 'تعبئة البطاقة', history: 'السجل', more: 'المزيد',
+    gaps: 'كشف الفروق', plan: 'تخطيط شراء', convert: 'محوّل العملات', profit: 'الربح', monthly: 'ملخص شهري', settings: 'الأسعار والنسخ' };
+  var SUB = { gaps: 1, plan: 1, convert: 1, profit: 1, monthly: 1, settings: 1 };
+  var current = null;
+  function route() {
+    var v = (location.hash || '#home').slice(1);
+    if (!TITLES[v]) v = 'home';
+    current = v;
+    if ($('#dlg').open) $('#dlg').close();
+    $$('.view').forEach(function (el) { el.classList.toggle('active', el.id === 'v-' + v); });
+    $$('#nav a').forEach(function (a) { a.classList.toggle('on', a.dataset.v === v || (SUB[v] && a.dataset.v === 'more')); });
+    $('#title').textContent = TITLES[v];
+    $('#backBtn').classList.toggle('hidden', !SUB[v]);
+    if (R[v]) R[v]();
+    window.scrollTo(0, 0);
+  }
+  $('#backBtn').onclick = function () { location.hash = '#more'; };
+  window.addEventListener('hashchange', route);
+
+  function segInit(sel, onChange) {
+    var el = $(sel);
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      el.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      onChange && onChange(b.dataset.v);
+    });
+  }
+  function segVal(sel) { var b = $(sel + ' button.on'); return b ? b.dataset.v : null; }
+  function segSet(sel, v) { $$(sel + ' button').forEach(function (x) { x.classList.toggle('on', x.dataset.v === v); }); }
+
+  /* تنسيق الأرقام بفواصل عند الخروج من الحقل */
+  document.addEventListener('blur', function (e) {
+    var t = e.target;
+    if (t.classList && t.classList.contains('n')) {
+      var n = P(t.value);
+      if (isFinite(n)) { var d = (String(C.normDigits(t.value)).split('.')[1] || '').length; t.value = fmt(n, Math.min(d, 4)); }
+    }
+  }, true);
+
+  var R = {};
+
+  /* ---------- الرئيسية ---------- */
+  R.home = function () {
+    var s = S();
+    $('#h-balance').textContent = fmt(s.balance);
+    $('#h-balance-usd').textContent = '$' + fmt(s.balance / s.market, 2);
+    $('#h-market').textContent = fmt(s.market);
+    $('#h-card').textContent = fmt(s.cardRate);
+    var months = C.monthly(state.records, s.cardRate), mk = today().slice(0, 7);
+    var cur = months.filter(function (m) { return m.month === mk; })[0];
+    var prev = months.filter(function (m) { return m.month < mk; })[0];
+    var p = cur ? cur.profitUSD : 0;
+    $('#h-month').className = 'v num ' + signCls(p);
+    $('#h-month').textContent = (p < 0 ? '−' : '') + '$' + fmt(Math.abs(p), 2);
+    $('#h-month-sub').innerHTML = cur ? N(cur.count) + ' عملية' : (prev ? 'الشهر السابق: ' + USD(prev.profitUSD) : 'لا مشتريات بعد');
+    $('#h-advice').innerHTML = adviceHTML(s.market);
+    var ps = purchases(), last = ps[ps.length - 1];
+    $('#h-last').innerHTML = last ? purchaseItem(last, true) : '<div class="empty">لا توجد مشتريات بعد</div>';
+  };
+  function adviceHTML(rate) {
+    var a = C.topupAdvice(state.records, rate);
+    if (!a) return '';
+    if (a.better) return '<div class="alert good">👍 السعر <b class="num">' + fmt(rate) + '</b> أحسن من معدل تعبئاتك بـ <b class="num">' + fmt(a.diff) + '</b> دينار (معدلك ' + N(a.avg) + ')</div>';
+    if (a.worse) return '<div class="alert warn">⚠️ السعر <b class="num">' + fmt(rate) + '</b> أسوأ من معدل تعبئاتك بـ <b class="num">' + fmt(-a.diff) + '</b> دينار (معدلك ' + N(a.avg) + ')</div>';
+    return '<div class="alert info">السعر مساوٍ تقريباً لمعدل تعبئاتك (' + N(a.avg) + ')</div>';
+  }
+  function purchaseItem(r, compact) {
+    var c = res(r);
+    var price = r.currency === 'USD' ? USD(r.price) : '<span class="num">' + fmt(r.price, r.price % 1 ? 2 : 0) + ' ₺</span>';
+    var h = '<div class="list-item"><div class="li-top"><span class="li-name">' + esc(r.name || 'شراء') + '</span>' + SUSD(c.profitUSD) + '</div>' +
+      '<div class="li-meta"><span class="num">' + esc(r.date) + '</span> · ' + price + ' · سعر البنك ' + N(c.bankRate) +
+      (c.feeAlert ? ' <span class="tag" style="color:var(--amber)">رسم ثابت</span>' : '') + '</div>';
+    if (!compact) h += '<div class="li-actions"><button class="btn sm ghost" data-act="share" data-id="' + r.id + '">مشاركة</button><button class="btn sm ghost" data-act="edit" data-id="' + r.id + '">تعديل</button><button class="btn sm danger" data-act="del" data-id="' + r.id + '">حذف</button></div>';
+    else h += '<div class="li-actions"><button class="btn sm ghost" data-act="share" data-id="' + r.id + '">مشاركة بالواتساب</button></div>';
+    return h + '</div>';
+  }
+
+  /* ---------- شراء جديد ---------- */
+  var buyDirty = false, lastSavedId = null;
+  function buyPrefill() {
+    var s = S();
+    $('#b-name').value = ''; $('#b-price').value = ''; $('#b-after').value = ''; $('#b-sms').value = '';
+    $('#b-sms-out').innerHTML = '';
+    setNum('#b-before', s.balance); setNum('#b-try', s.tryRate, 2); setNum('#b-market', s.market);
+    $('#b-date').value = today(); segSet('#b-cur', 'TRY');
+    buyDirty = false;
+  }
+  function buyInput() {
+    return { name: $('#b-name').value.trim(), date: $('#b-date').value || today(), price: numVal('#b-price'),
+      currency: segVal('#b-cur'), before: numVal('#b-before'), after: numVal('#b-after'),
+      tryRate: numVal('#b-try'), market: numVal('#b-market') };
+  }
+  function buyUpdate() {
+    var s = S(), i = buyInput();
+    var usd = C.toUSD(i.price, i.currency, i.tryRate);
+    // تحذير الرسم قبل الشراء الصغير
+    var fw = '';
+    if (usd > 0 && usd < 20) {
+      var fe = C.feeEstimate(state.records, s.cardRate);
+      fw = fe.count ? '<div class="alert warn">💡 شراء صغير (' + USD(usd) + '): متوقع رسم حوالي <b class="num">' + fmt(Math.max(0, fe.avg), 0) + '</b> دينار، حسب ' + N(fe.count) + ' عملية سابقة.</div>'
+        : '<div class="alert warn">💡 شراء صغير (' + USD(usd) + '): قد يأخذ البنك رسماً ثابتاً يرفع السعر.</div>';
+    }
+    $('#b-fee-warn').innerHTML = fw;
+    // فرق الرصيد قبل
+    var g = '';
+    if (isFinite(i.before) && Math.abs(i.before - s.balance) >= 1) {
+      var d = C.balanceDiff(i.before, s.balance, i.market || s.market);
+      g = '<div class="alert ' + (d.kind === 'topup' ? 'info' : 'bad') + '">الرصيد قبل لا يطابق المسجّل (' + N(s.balance) + '): الفرق ' + SIQD(d.diff) + ' دينار (' + SUSD(d.diffUSD) + '). ' +
+        (d.kind === 'topup' ? 'غالباً <b>تعبئة غير مسجّلة</b>.' : 'غالباً <b>صرف غير مسجّل</b> أو رسم.') + '</div>';
+    }
+    $('#b-gap').innerHTML = g;
+    var c = C.calcPurchase(Object.assign({}, i, { cardRate: s.cardRate }));
+    var out = '<h2>النتيجة</h2>';
+    if (!c.valid) {
+      out += '<div class="empty">اكتب السعر والرصيد بعد الشراء لتظهر النتيجة</div>';
+      if (isFinite(usd) && usd > 0) out += '<div class="rows">' + row('السعر بالدولار', USD(usd)) + '</div>';
+    } else {
+      if (c.feeAlert) out += '<div class="alert warn">⚠️ سعر البنك أعلى من المعتاد بـ <b class="num">' + fmt(c.overPct, 1) + '%</b> — رسم ثابت على المبلغ الصغير (حوالي ' + N(Math.max(0, c.impliedFee)) + ' دينار).</div>';
+      out += '<div class="rows">' +
+        row('المخصوم', N(c.deducted) + ' دينار') +
+        row('السعر بالدولار', USD(c.usd)) +
+        row('سعر البنك الفعلي', N(c.bankRate)) +
+        row('التكلفة بالدولار (سوق)', USD(c.costUSD)) +
+        row('التكلفة بالليرة', N(c.costTRY) + ' ₺') +
+        row(c.profitUSD >= 0 ? 'الربح' : 'الخسارة', SUSD(c.profitUSD) + ' <span class="small muted">(' + SIQD(c.profitIQD) + ' د)</span>', 'total') +
+        '</div>';
+    }
+    $('#b-result').innerHTML = out;
+    $('#b-save').disabled = !c.valid;
+    $('#b-save').style.opacity = c.valid ? 1 : .5;
+  }
+  R.buy = function () { if (!buyDirty) buyPrefill(); buyUpdate(); renderSaved(); };
+  function renderSaved() {
+    var r = lastSavedId && find(lastSavedId);
+    $('#b-saved').innerHTML = r ? '<div class="alert good">✅ تم الحفظ. الرصيد الجديد ' + N(S().balance) + ' دينار<div class="btn-row"><button class="btn sm" data-act="share" data-id="' + r.id + '">📤 مشاركة الملخص</button><button class="btn sm ghost" id="b-saved-x">إخفاء</button></div></div>' : '';
+    var x = $('#b-saved-x'); if (x) x.onclick = function () { lastSavedId = null; renderSaved(); };
+  }
+  ['#b-name', '#b-price', '#b-before', '#b-after', '#b-try', '#b-market', '#b-date'].forEach(function (s) {
+    $(s).addEventListener('input', function () { buyDirty = true; buyUpdate(); });
+  });
+  segInit('#b-cur', function () { buyDirty = true; buyUpdate(); });
+  $('#b-save').onclick = function () {
+    var i = buyInput(), c = C.calcPurchase(Object.assign({}, i, { cardRate: S().cardRate }));
+    if (!c.valid) { toast('أكمل السعر والرصيد'); return; }
+    var rec = Object.assign({ id: uid(), seq: nextSeq(), type: 'purchase' }, i);
+    if (!rec.name) rec.name = 'شراء';
+    state.records.push(rec);
+    S().balance = i.after;
+    S().tryRate = i.tryRate; S().market = i.market;
+    save(); lastSavedId = rec.id; buyPrefill(); buyUpdate(); renderSaved();
+    $('#b-sms-box').open = false;
+    window.scrollTo(0, 0);
+    toast('تم حفظ العملية وتحديث الرصيد');
+  };
+  $('#b-sms-parse').onclick = function () {
+    var r = C.parseSMS($('#b-sms').value), s = S(), out = $('#b-sms-out');
+    if (!r.found) { out.innerHTML = '<div class="alert bad">ما گدرت أطلع أرقام من الرسالة. عبّي الحقول يدوياً.</div>'; return; }
+    var before = r.before;
+    if (!isFinite(before) && isFinite(r.balance)) before = s.balance; // ماكو مبلغ بالدينار: نعتمد آخر رصيد مسجّل
+    if (isFinite(r.balance)) setNum('#b-after', r.balance);
+    if (isFinite(before)) setNum('#b-before', before);
+    if (isFinite(r.price) && !P($('#b-price').value)) { setNum('#b-price', r.price, r.price % 1 ? 2 : 0); segSet('#b-cur', r.currency); }
+    buyDirty = true; buyUpdate();
+    out.innerHTML = '<div class="alert info"><b>تم الاستخراج — راجع الأرقام ثم اضغط حفظ:</b><div class="rows">' +
+      row('المبلغ المخصوم', isFinite(r.amount) ? N(r.amount) + ' دينار' : '<span class="muted">غير موجود</span>') +
+      row('الرصيد بعد', isFinite(r.balance) ? N(r.balance) : '<span class="muted">غير موجود</span>') +
+      row('الرصيد قبل', isFinite(before) ? N(before) + (isFinite(r.before) ? '' : ' <span class="small muted">(آخر رصيد مسجّل)</span>') : '—') +
+      (isFinite(r.price) ? row('السعر', N(r.price, r.price % 1 ? 2 : 0) + ' ' + (r.currency === 'USD' ? '$' : '₺')) : '') +
+      '</div></div>';
+  };
+
+  /* ---------- تعبئة ---------- */
+  function topupUpdate() {
+    var a = numVal('#t-amount'), rate = numVal('#t-rate'), t = C.calcTopup({ amount: a, rate: rate });
+    $('#t-advice').innerHTML = adviceHTML(isFinite(rate) ? rate : S().market) ||
+      '<div class="alert info">أول تعبئة تسجّلها؟ بعدها راح أقارن لك كل سعر بمعدل تعبئاتك.</div>';
+    $('#t-result').innerHTML = isFinite(t.usd) ?
+      row('الكلفة بالدولار', USD(t.usd)) + row('الرصيد بعد التعبئة', N(S().balance + a) + ' دينار', 'total') : '';
+  }
+  R.topup = function () {
+    if (!$('#t-amount').value) { setNum('#t-rate', S().market); $('#t-date').value = today(); }
+    topupUpdate();
+  };
+  ['#t-amount', '#t-rate'].forEach(function (s) { $(s).addEventListener('input', topupUpdate); });
+  $('#t-save').onclick = function () {
+    var a = numVal('#t-amount'), rate = numVal('#t-rate');
+    if (!(a > 0) || !(rate > 0)) { toast('اكتب المبلغ والسعر'); return; }
+    state.records.push({ id: uid(), seq: nextSeq(), type: 'topup', date: $('#t-date').value || today(), amount: a, rate: rate, note: $('#t-note').value.trim() });
+    S().balance += a;
+    save();
+    $('#t-amount').value = ''; $('#t-note').value = '';
+    toast('تمت التعبئة. الرصيد ' + fmt(S().balance));
+    location.hash = '#home';
+  };
+
+  /* ---------- السجل ---------- */
+  var histFilter = 'all';
+  segInit('#hi-filter', function (v) { histFilter = v; R.history(); });
+  R.history = function () {
+    var list = sorted().reverse(), s = S();
+    var tp = { n: 0, iqd: 0, usd: 0, profit: 0 }, tt = { n: 0, iqd: 0, usd: 0 };
+    list.forEach(function (r) {
+      if (r.type === 'purchase') { var c = res(r); if (c.valid) { tp.n++; tp.iqd += c.deducted; tp.usd += c.usd; tp.profit += c.profitUSD; } }
+      else { tt.n++; tt.iqd += r.amount; tt.usd += r.amount / r.rate; }
+    });
+    $('#hi-totals').innerHTML = '<h2>المجاميع</h2><div class="rows">' +
+      row('عدد المشتريات', N(tp.n)) + row('المصروف من البطاقة', N(tp.iqd) + ' دينار') + row('قيمة المشتريات', USD(tp.usd)) +
+      row('مجموع الربح', SUSD(tp.profit), 'total') +
+      row('التعبئات', N(tt.n) + ' · ' + N(tt.iqd) + ' دينار' + (tt.n ? ' (' + USD(tt.usd) + ')' : '')) + '</div>';
+    var shown = list.filter(function (r) { return histFilter === 'all' || r.type === histFilter; });
+    $('#hi-list').innerHTML = shown.length ? shown.map(function (r) { return r.type === 'purchase' ? purchaseItem(r) : topupItem(r); }).join('') : '<div class="empty">لا يوجد شيء هنا بعد</div>';
+  };
+  function topupItem(r) {
+    return '<div class="list-item"><div class="li-top"><span class="li-name">تعبئة<span class="tag t">' + (r.gap ? 'من كشف الفروق' : 'دينار') + '</span></span><span class="num pos">+' + fmt(r.amount) + '</span></div>' +
+      '<div class="li-meta"><span class="num">' + esc(r.date) + '</span> · بسعر ' + N(r.rate) + ' · ' + USD(r.amount / r.rate) + (r.note ? ' · ' + esc(r.note) : '') + '</div>' +
+      '<div class="li-actions"><button class="btn sm ghost" data-act="edit" data-id="' + r.id + '">تعديل</button><button class="btn sm danger" data-act="del" data-id="' + r.id + '">حذف</button></div></div>';
+  }
+
+  /* أزرار عامة: مشاركة / تعديل / حذف / تسجيل فرق */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var id = b.dataset.id, r = find(id), act = b.dataset.act;
+    if (act === 'share' && r) share(C.shareText(r, res(r)));
+    if (act === 'del' && r) {
+      if (!confirm('حذف "' + (r.name || (r.type === 'topup' ? 'تعبئة' : 'شراء')) + '"؟ الرصيد الحالي ما يتغير تلقائياً.')) return;
+      state.records = state.records.filter(function (x) { return x.id !== id; });
+      save(); toast('تم الحذف'); route();
+    }
+    if (act === 'edit' && r) openEdit(r);
+    if (act === 'gap-topup') {
+      var gp = C.reconcile(state.records).filter(function (g) { return g.id === id; })[0];
+      if (!gp) return;
+      state.records.push({ id: uid(), seq: gp.seq - 1, type: 'topup', date: gp.date, amount: gp.diff, rate: gp.market, note: 'تعبئة غير مسجّلة', gap: true });
+      save(); toast('سُجّلت كتعبئة (الرصيد الحالي ما تغيّر)'); R.gaps();
+    }
+  });
+
+  function share(text) {
+    var done = function () { toast('نُسخ الملخص — الصقه بالواتساب'); };
+    if (navigator.share) { navigator.share({ text: text }).catch(function () {}); return; }
+    copy(text, done);
+  }
+  function copy(text, cb) {
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(cb, function () { fallbackCopy(text, cb); });
+    else fallbackCopy(text, cb);
+  }
+  function fallbackCopy(text, cb) {
+    var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    try { document.execCommand('copy'); cb && cb(); } catch (e) { toast('انسخ يدوياً'); }
+    document.body.removeChild(ta);
+  }
+
+  /* نافذة التعديل */
+  function openEdit(r) {
+    var isP = r.type === 'purchase';
+    var f = function (id, label, val, num) { return '<label class="f"><span>' + label + '</span><input class="inp' + (num ? ' n' : '') + '" id="' + id + '" ' + (num ? 'inputmode="decimal"' : '') + ' value="' + esc(num ? fmt(val, val % 1 ? 2 : 0) : val) + '"></label>'; };
+    var h = '<h2>تعديل ' + (isP ? 'شراء' : 'تعبئة') + '</h2>';
+    if (isP) {
+      h += f('e-name', 'الاسم', r.name) + '<div class="grid2">' + f('e-price', 'السعر', r.price, 1) +
+        '<label class="f"><span>العملة</span><select class="inp" id="e-cur"><option value="TRY"' + (r.currency === 'TRY' ? ' selected' : '') + '>ليرة</option><option value="USD"' + (r.currency === 'USD' ? ' selected' : '') + '>دولار</option></select></label>' +
+        f('e-before', 'الرصيد قبل', r.before, 1) + f('e-after', 'الرصيد بعد', r.after, 1) + f('e-try', 'الدولار بالليرة', r.tryRate, 1) + f('e-market', 'سعر السوق', r.market, 1) + '</div>';
+    } else {
+      h += '<div class="grid2">' + f('e-amount', 'المبلغ (دينار)', r.amount, 1) + f('e-rate', 'السعر', r.rate, 1) + '</div>' + f('e-note', 'ملاحظة', r.note || '');
+    }
+    h += '<label class="f"><span>التاريخ</span><input class="inp" type="date" id="e-date" value="' + esc(r.date) + '"></label>' +
+      '<div class="btn-row"><button class="btn" id="e-ok">حفظ</button><button class="btn ghost" id="e-cancel">إلغاء</button></div>';
+    $('#dlg-body').innerHTML = h;
+    var dlg = $('#dlg'); dlg.showModal();
+    $('#e-cancel').onclick = function () { dlg.close(); };
+    $('#e-ok').onclick = function () {
+      var u = { date: $('#e-date').value || r.date };
+      if (isP) {
+        Object.assign(u, { name: $('#e-name').value.trim() || 'شراء', price: P($('#e-price').value), currency: $('#e-cur').value,
+          before: P($('#e-before').value), after: P($('#e-after').value), tryRate: P($('#e-try').value), market: P($('#e-market').value) });
+        if (!C.calcPurchase(Object.assign({}, u, { cardRate: S().cardRate })).valid) { toast('تحقق من الأرقام'); return; }
+      } else {
+        Object.assign(u, { amount: P($('#e-amount').value), rate: P($('#e-rate').value), note: $('#e-note').value.trim() });
+        if (!(u.amount > 0 && u.rate > 0)) { toast('تحقق من الأرقام'); return; }
+      }
+      Object.assign(r, u); save(); dlg.close(); toast('تم التعديل'); route();
+    };
+  }
+
+  /* ---------- كشف الفروق ---------- */
+  function gapsLive() {
+    var a = numVal('#g-actual'), s = S(), el = $('#g-live');
+    if (!isFinite(a)) { el.innerHTML = ''; return; }
+    var d = C.balanceDiff(a, s.balance, s.market);
+    if (d.kind === 'match') { el.innerHTML = '<div class="alert good">✅ الرصيد مطابق للمسجّل.</div>'; return; }
+    el.innerHTML = '<div class="alert ' + (d.kind === 'topup' ? 'info' : 'bad') + '"><div class="rows">' +
+      row('الفرق بالدينار', SIQD(d.diff)) + row('الفرق بالدولار (سوق)', SUSD(d.diffUSD)) + '</div>' +
+      (d.kind === 'topup' ? 'رصيد البنك <b>أكثر</b> من المسجّل: غالباً <b>تعبئة ما سجّلتها</b>.' : 'رصيد البنك <b>أقل</b> من المسجّل: غالباً <b>صرف غير مسجّل</b> أو رسوم.') +
+      '<div class="btn-row"><button class="btn sm" id="g-fix">اعتمد رصيد البنك</button></div></div>';
+    $('#g-fix').onclick = function () { s.balance = a; save(); toast('تم تحديث الرصيد'); $('#g-actual').value = ''; R.gaps(); };
+  }
+  $('#g-actual').addEventListener('input', gapsLive);
+  R.gaps = function () {
+    $('#g-recorded').textContent = fmt(S().balance);
+    gapsLive();
+    var gaps = C.reconcile(state.records).reverse();
+    $('#g-list').innerHTML = gaps.length ? gaps.map(function (g) {
+      return '<div class="list-item"><div class="li-top"><span class="li-name">قبل "' + esc(g.name) + '"</span>' + SIQD(g.diff) + '</div>' +
+        '<div class="li-meta"><span class="num">' + g.date + '</span> · المتوقّع ' + N(g.expected) + ' · الفعلي ' + N(g.actual) + ' · ' + SUSD(g.diffUSD) + '</div>' +
+        '<div class="small" style="margin-top:4px">' + (g.kind === 'topup' ? '➕ تعبئة ناقصة (ما مسجّلة)' : '➖ صرف غير مسجّل') + '</div>' +
+        (g.kind === 'topup' ? '<div class="li-actions"><button class="btn sm ghost" data-act="gap-topup" data-id="' + g.id + '">سجّلها كتعبئة</button></div>' : '') + '</div>';
+    }).join('') : '<div class="empty">✅ لا توجد فروق — كل الأرصدة متسلسلة</div>';
+  };
+
+  /* ---------- تخطيط شراء ---------- */
+  function planUpdate() {
+    var s = S(), fe = C.feeEstimate(state.records, s.cardRate);
+    var p = C.planPurchase({ price: numVal('#p-price'), currency: segVal('#p-cur'), tryRate: s.tryRate, cardRate: s.cardRate,
+      market: s.market, margin: numVal('#p-margin'), balance: s.balance, feeEst: fe.avg > 0 ? fe.avg : 0 });
+    $$('#p-margin-chips button').forEach(function (b) { b.classList.toggle('on', P(b.dataset.v) === numVal('#p-margin')); });
+    if (!p.valid) { $('#p-out').innerHTML = '<div class="empty">اكتب السعر</div>'; return; }
+    $('#p-out').innerHTML = (p.small && p.fee ? '<div class="alert warn">شراء صغير: أضفت رسماً متوقعاً ' + N(p.fee) + ' دينار</div>' : '') +
+      '<div class="rows">' + row('السعر بالدولار', USD(p.usd)) + row('يخصم البنك تقريباً (سعر ' + fmt(s.cardRate) + ')', N(p.base) + ' دينار') +
+      row('المطلوب مع الهامش', N(p.need) + ' دينار') + row('رصيدك الحالي', N(s.balance)) + '</div>' +
+      (p.enough ? '<div class="alert good" style="margin-top:10px">✅ رصيدك يكفي. يتبقى ' + N(s.balance - p.need) + ' دينار.</div>'
+        : '<div class="card" style="background:var(--primary-soft);margin:10px 0 0;box-shadow:none"><div class="muted small">أضف للبطاقة</div><div style="font-size:2rem;font-weight:700" class="num">' + fmt(Math.ceil(p.toAdd / 1000) * 1000) + '</div><div class="muted">دينار · يكلفك ' + USD(p.toAddUSD) + ' بسعر السوق ' + N(s.market) + '</div><div class="small muted">(بالضبط ' + N(p.toAdd) + '، مقرّب لأعلى لأقرب ألف)</div></div>');
+  }
+  R.plan = function () { if (!$('#p-margin').value) $('#p-margin').value = S().margin; planUpdate(); };
+  ['#p-price', '#p-margin'].forEach(function (s) { $(s).addEventListener('input', planUpdate); });
+  $('#p-margin').addEventListener('change', function () { var m = numVal('#p-margin'); if (isFinite(m)) { S().margin = m; save(); } });
+  $('#p-margin-chips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; $('#p-margin').value = b.dataset.v; S().margin = P(b.dataset.v); save(); planUpdate(); });
+  segInit('#p-cur', planUpdate);
+
+  /* ---------- محوّل ---------- */
+  var NAMES = { market: 'سعر السوق', card: 'سعر البطاقة', official: 'السعر الرسمي' };
+  function convUpdate() {
+    var a = numVal('#c-amount'), cur = segVal('#c-cur'), s = S();
+    if (!(a > 0)) { $('#c-out').innerHTML = '<div class="empty">اكتب مبلغاً</div>'; return; }
+    var rows = C.convert(a, cur, s);
+    var h = '';
+    if (cur !== 'IQD') {
+      var usd = rows[0].usd;
+      h += '<div class="rows">' + (cur === 'TRY' ? row('بالدولار', USD(usd)) : row('بالليرة', N(usd * s.tryRate, 2) + ' ₺')) + '</div>';
+    }
+    h += rows.map(function (r) {
+      return '<div class="stat" style="margin-top:10px"><div class="k">' + NAMES[r.key] + ' (' + fmt(r.rate) + ')</div>' +
+        (cur === 'IQD' ? '<div class="v">' + USD(r.usd) + '</div><div class="small muted">' + N(r.try, 2) + ' ₺</div>'
+          : '<div class="v">' + N(r.iqd) + ' <span class="small muted">دينار</span></div>') + '</div>';
+    }).join('');
+    $('#c-out').innerHTML = h;
+  }
+  R.convert = convUpdate;
+  $('#c-amount').addEventListener('input', convUpdate);
+  segInit('#c-cur', convUpdate);
+
+  /* ---------- الربح ---------- */
+  function profitUpdate() {
+    var a = numVal('#r-amount'), s = S();
+    $$('#r-chips button').forEach(function (b) { b.classList.toggle('on', P(b.dataset.v) === a); });
+    if (!(a > 0)) { $('#r-out').innerHTML = '<div class="empty">اكتب مبلغاً</div>'; return; }
+    var p = C.profitCompare(a, s);
+    $('#r-out').innerHTML = '<div class="rows">' +
+      row('بالبطاقة (' + fmt(s.cardRate) + ')', N(p.atCard) + ' دينار') +
+      row('بالسوق (' + fmt(s.market) + ')', N(p.atMarket) + ' دينار') +
+      row('بالرسمي (' + fmt(s.official) + ')', N(p.atOfficial) + ' دينار') + '</div>' +
+      '<div class="grid2" style="margin-top:12px"><div class="stat"><div class="k">مقارنة بالسوق</div><div class="v">' + SIQD(p.vsMarket) + '</div><div class="small">' + SUSD(p.vsMarketUSD) + ' ' + (p.vsMarket >= 0 ? 'توفير' : 'خسارة') + '</div></div>' +
+      '<div class="stat"><div class="k">مقارنة بالرسمي</div><div class="v">' + SIQD(p.vsOfficial) + '</div><div class="small muted">' + (p.vsOfficial < 0 ? 'تدفع زيادة على الرسمي' : 'أرخص من الرسمي') + '</div></div></div>';
+  }
+  R.profit = profitUpdate;
+  $('#r-amount').addEventListener('input', profitUpdate);
+  $('#r-chips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; $('#r-amount').value = fmt(P(b.dataset.v)); profitUpdate(); });
+
+  /* ---------- ملخص شهري ---------- */
+  var MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+  R.monthly = function () {
+    var ms = C.monthly(state.records, S().cardRate);
+    $('#m-list').innerHTML = ms.length ? ms.map(function (m) {
+      var y = m.month.slice(0, 4), mo = +m.month.slice(5, 7);
+      return '<div class="card"><h2>' + MONTHS[mo - 1] + ' <span class="num">' + y + '</span></h2>' +
+        '<div class="grid2"><div class="stat"><div class="k">صرف</div><div class="v num">' + fmt(m.spentIQD) + '</div><div class="small muted">دينار · ' + USD(m.usd, 0) + '</div></div>' +
+        '<div class="stat"><div class="k">وفّر</div><div class="v">' + SUSD(m.profitUSD) + '</div><div class="small muted">' + SIQD(m.profitIQD) + ' دينار</div></div></div>' +
+        '<div class="rows" style="margin-top:8px">' + row('عدد المشتريات', N(m.count)) +
+        (m.topups ? row('التعبئات', N(m.topupIQD) + ' دينار (' + USD(m.topupUSD, 0) + ')') : '') +
+        (m.worst ? row('أسوأ شراء', esc(m.worst.name) + ' · سعر ' + N(m.worst.bankRate)) : '') + '</div></div>';
+    }).join('') : '<div class="card empty">لا توجد بيانات بعد</div>';
+  };
+
+  /* ---------- الإعدادات ---------- */
+  var SF = { '#s-try': ['tryRate', 2], '#s-market': ['market', 0], '#s-official': ['official', 0], '#s-card': ['cardRate', 0], '#s-balance': ['balance', 0] };
+  R.settings = function () {
+    Object.keys(SF).forEach(function (k) { var v = S()[SF[k][0]]; $(k).value = fmt(v, v % 1 ? SF[k][1] : 0); });
+    $('#s-ver').textContent = 'الإصدار ' + VERSION + ' · ' + state.records.length + ' سجل';
+  };
+  $('#s-save').onclick = function () {
+    var ok = true, upd = {};
+    Object.keys(SF).forEach(function (k) { var n = P($(k).value); if (!isFinite(n) || (SF[k][0] !== 'balance' && n <= 0)) ok = false; upd[SF[k][0]] = n; });
+    if (!ok) { toast('تحقق من الأرقام'); return; }
+    Object.assign(state.settings, upd); save(); toast('تم حفظ الأسعار'); buyDirty = false;
+  };
+  function backupJSON() { return JSON.stringify(Object.assign({ app: 'card-calc', exported: new Date().toISOString() }, state), null, 2); }
+  $('#s-export').onclick = function () {
+    var name = 'card-calc-backup-' + today() + '.json', json = backupJSON();
+    try {
+      var file = new File([json], name, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch(function () {}); return; }
+    } catch (e) {}
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('تم التصدير');
+  };
+  $('#s-copy').onclick = function () { copy(backupJSON(), function () { toast('نُسخت النسخة الاحتياطية'); }); };
+  function importText(txt) {
+    try {
+      var d = JSON.parse(txt);
+      if (!d || !d.settings || !Array.isArray(d.records)) throw 0;
+      var bad = d.records.some(function (r) { return !r || !r.id || (r.type !== 'purchase' && r.type !== 'topup') || !/^\d{4}-\d{2}-\d{2}$/.test(r.date || ''); });
+      if (bad) throw 0;
+      if (!confirm('استيراد ' + d.records.length + ' سجل؟ سيحل محل البيانات الحالية.')) return;
+      state = { v: 1, seq: d.seq || 100, settings: Object.assign({}, C.SEED_SETTINGS, d.settings), records: d.records };
+      var maxSeq = state.records.reduce(function (m, r) { return Math.max(m, r.seq || 0); }, 0); state.seq = Math.max(state.seq, maxSeq);
+      save(); toast('تم الاستيراد'); location.hash = '#home'; route();
+    } catch (e) { toast('الملف غير صالح'); }
+  }
+  $('#s-import').onclick = function () { $('#s-file').click(); };
+  $('#s-file').onchange = function () { var f = this.files[0]; if (!f) return; f.text().then(importText); this.value = ''; };
+  $('#s-paste').onclick = function () {
+    $('#dlg-body').innerHTML = '<h2>لصق نسخة احتياطية</h2><textarea class="inp" id="i-txt" style="min-height:180px;direction:ltr" placeholder="{ ... }"></textarea><div class="btn-row"><button class="btn" id="i-ok">استيراد</button><button class="btn ghost" id="i-x">إلغاء</button></div>';
+    var dlg = $('#dlg'); dlg.showModal();
+    $('#i-x').onclick = function () { dlg.close(); };
+    $('#i-ok').onclick = function () { var t = $('#i-txt').value; dlg.close(); importText(t); };
+  };
+  $('#s-seed').onclick = function () { if (confirm('استبدال كل البيانات بالبيانات الأولية (5 مشتريات تشرين الثاني)؟')) { state = fresh(true); save(); toast('تم'); route(); } };
+  $('#s-wipe').onclick = function () { if (confirm('مسح كل السجلات؟ صدّر نسخة احتياطية أولاً. لا يمكن التراجع.')) { var s = state.settings; state = fresh(false); state.settings = s; save(); toast('تم المسح'); route(); } };
+
+  /* ---------- تشغيل ---------- */
+  state = load();
+  if (!localStorage.getItem(KEY)) save();
+  route();
+  requestAnimationFrame(function () { $('#splash').classList.add('hide'); setTimeout(function () { $('#splash').remove(); }, 300); });
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>
