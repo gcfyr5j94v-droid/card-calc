@@ -112,6 +112,26 @@ test('ملخص شهري: تشرين الثاني وأسوأ شراء', () => {
   near(m[0].profitUSD, sum, 1e-9);
 });
 
+console.log('\nسعر البطاقة التلقائي');
+test('من البيانات الأولية: الوسيط ≈1545 (والمشتريات الصغيرة مستثناة)', () => {
+  assert.equal(C.effectiveCardRate(seed, { cardAuto: true, cardRate: 1500 }), 1545);
+});
+test('يتبع قص البنك: يزيد أو ينقص مع آخر المشتريات', () => {
+  const mk = (i, rate) => ({ id: 'n' + i, seq: 1000 + i, type: 'purchase', date: '2026-12-0' + i, name: 'n', price: 100, currency: 'USD', before: 1000000, after: 1000000 - 100 * rate, tryRate: 50, market: 1700 });
+  const up = seed.concat([1, 2, 3, 4, 5].map((i) => mk(i, 1600)));
+  assert.equal(C.effectiveCardRate(up, { cardAuto: true, cardRate: 1500 }), 1600);
+  const down = seed.concat([1, 2, 3].map((i) => mk(i, 1530)));
+  assert.equal(C.effectiveCardRate(down, { cardAuto: true, cardRate: 1500 }), 1530);
+});
+test('يدوي، أو ماكو مشتريات كبيرة: يرجع للرقم اليدوي', () => {
+  assert.equal(C.effectiveCardRate(seed, { cardAuto: false, cardRate: 1500 }), 1500);
+  assert.equal(C.effectiveCardRate([], { cardAuto: true, cardRate: 1500 }), 1500);
+  assert.equal(C.effectiveCardRate([seed[3]], { cardAuto: true, cardRate: 1500 }), 1500);
+});
+test('إعدادات قديمة بدون cardAuto تعمل تلقائياً', () => {
+  assert.equal(C.effectiveCardRate(seed, { cardRate: 1500 }), 1545);
+});
+
 console.log('\nالأدوات');
 const S = { tryRate: 50.85, market: 1670, official: 1520, cardRate: 1545, balance: 100000 };
 test('تنبيه التعبئة: أحسن/أسوأ من المعدل', () => {

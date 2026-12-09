@@ -1,5 +1,5 @@
 /* حاسبة البطاقة — Service Worker: يشغّل التطبيق بدون إنترنت */
-const VERSION = 'card-calc-v1.0.0';
+const VERSION = 'card-calc-v1.1.0';
 const SHELL = [
   './',
   './index.html',

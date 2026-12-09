@@ -296,7 +296,10 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <label class="f"><span>الدولار بالليرة التركية</span><input class="inp n" id="s-try" inputmode="decimal"></label>
     <label class="f"><span>الدولار بالسوق (دينار)</span><input class="inp n" id="s-market" inputmode="decimal"></label>
     <label class="f"><span>الدولار الرسمي (دينار)</span><input class="inp n" id="s-official" inputmode="decimal"></label>
-    <label class="f"><span>سعر البطاقة المعتاد (دينار)</span><input class="inp n" id="s-card" inputmode="decimal"></label>
+    <div class="f"><span class="small muted" style="display:block;margin-bottom:5px">سعر البطاقة المعتاد (يتغير حسب قص البنك)</span>
+      <div class="seg" id="s-card-mode"><button type="button" data-v="auto">تلقائي</button><button type="button" data-v="manual">يدوي</button></div>
+      <div class="small muted" id="s-card-hint" style="margin-top:6px"></div></div>
+    <label class="f" id="s-card-wrap"><span>سعر البطاقة اليدوي (دينار)</span><input class="inp n" id="s-card" inputmode="decimal"></label>
     <label class="f"><span>رصيد البطاقة الحالي (دينار)</span><input class="inp n" id="s-balance" inputmode="numeric"></label>
     <button class="btn" id="s-save" type="button">حفظ الأسعار</button>
   </div>
@@ -422,6 +425,20 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
       }
     });
     return gaps;
+  }
+
+  /* سعر البطاقة المعتاد: وسيط سعر البنك الفعلي لآخر 5 مشتريات كبيرة (20$ فأكثر)، لأنه يتغير حسب قص البنك.
+     إذا cardAuto=false أو ماكو مشتريات كبيرة نستخدم الرقم اليدوي. */
+  function effectiveCardRate(records, s) {
+    if (s.cardAuto === false) return s.cardRate;
+    var rates = sortRecords(records).filter(function (r) { return r.type === 'purchase'; }).map(function (r) {
+      return calcPurchase({ price: r.price, currency: r.currency, before: r.before, after: r.after, tryRate: r.tryRate, market: r.market || 1, cardRate: NaN });
+    }).filter(function (c) { return c.valid && c.usd >= 20; }).map(function (c) { return c.bankRate; }).slice(-5);
+    if (!rates.length) return s.cardRate;
+    rates.sort(function (a, b) { return a - b; });
+    var mid = rates.length >> 1;
+    var med = rates.length % 2 ? rates[mid] : (rates[mid - 1] + rates[mid]) / 2;
+    return Math.round(med);
   }
 
   /* متوسط الرسم الثابت من المشتريات الصغيرة */
@@ -588,7 +605,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     return lines.join('\n');
   }
 
-  var SEED_SETTINGS = { tryRate: 50.45, market: 1700, official: 1520, cardRate: 1545, balance: 244663, margin: 3 };
+  var SEED_SETTINGS = { tryRate: 50.45, market: 1700, official: 1520, cardRate: 1545, cardAuto: true, balance: 244663, margin: 3 };
   function seedRecords() {
     var raw = [
       ['2026-11-11', 'ايفون', 84500, 'TRY', 2673095, 74129, 50.20, 1690],
@@ -605,7 +622,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 
   var api = { normDigits: normDigits, parseNum: parseNum, toUSD: toUSD, calcPurchase: calcPurchase, calcTopup: calcTopup,
     sortRecords: sortRecords, purchaseResult: purchaseResult, balanceDiff: balanceDiff, reconcile: reconcile,
-    feeEstimate: feeEstimate, topupAdvice: topupAdvice, planPurchase: planPurchase, convert: convert,
+    effectiveCardRate: effectiveCardRate, feeEstimate: feeEstimate, topupAdvice: topupAdvice, planPurchase: planPurchase, convert: convert,
     profitCompare: profitCompare, monthly: monthly, parseSMS: parseSMS, fmt: fmt, shareText: shareText,
     SEED_SETTINGS: SEED_SETTINGS, seedRecords: seedRecords };
   root.Calc = api;
@@ -618,7 +635,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 (function () {
   'use strict';
   var C = window.Calc, fmt = C.fmt, P = C.parseNum;
-  var KEY = 'cardCalc.v1', VERSION = '1.0.0';
+  var KEY = 'cardCalc.v1', VERSION = '1.1.0';
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -646,9 +663,10 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   function nextSeq() { state.seq = (state.seq || 100) + 10; return state.seq; }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function S() { return state.settings; }
+  function CR() { return C.effectiveCardRate(state.records, S()); }
   function sorted() { return C.sortRecords(state.records); }
   function purchases() { return sorted().filter(function (r) { return r.type === 'purchase'; }); }
-  function res(r) { return C.purchaseResult(r, S().cardRate); }
+  function res(r) { return C.purchaseResult(r, CR()); }
   function find(id) { return state.records.filter(function (r) { return r.id === id; })[0]; }
 
   /* ---------- التنقّل ---------- */
@@ -699,8 +717,8 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     $('#h-balance').textContent = fmt(s.balance);
     $('#h-balance-usd').textContent = '$' + fmt(s.balance / s.market, 2);
     $('#h-market').textContent = fmt(s.market);
-    $('#h-card').textContent = fmt(s.cardRate);
-    var months = C.monthly(state.records, s.cardRate), mk = today().slice(0, 7);
+    $('#h-card').textContent = fmt(CR());
+    var months = C.monthly(state.records, CR()), mk = today().slice(0, 7);
     var cur = months.filter(function (m) { return m.month === mk; })[0];
     var prev = months.filter(function (m) { return m.month < mk; })[0];
     var p = cur ? cur.profitUSD : 0;
@@ -750,7 +768,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     // تحذير الرسم قبل الشراء الصغير
     var fw = '';
     if (usd > 0 && usd < 20) {
-      var fe = C.feeEstimate(state.records, s.cardRate);
+      var fe = C.feeEstimate(state.records, CR());
       fw = fe.count ? '<div class="alert warn">💡 شراء صغير (' + USD(usd) + '): متوقع رسم حوالي <b class="num">' + fmt(Math.max(0, fe.avg), 0) + '</b> دينار، حسب ' + N(fe.count) + ' عملية سابقة.</div>'
         : '<div class="alert warn">💡 شراء صغير (' + USD(usd) + '): قد يأخذ البنك رسماً ثابتاً يرفع السعر.</div>';
     }
@@ -763,7 +781,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
         (d.kind === 'topup' ? 'غالباً <b>تعبئة غير مسجّلة</b>.' : 'غالباً <b>صرف غير مسجّل</b> أو رسم.') + '</div>';
     }
     $('#b-gap').innerHTML = g;
-    var c = C.calcPurchase(Object.assign({}, i, { cardRate: s.cardRate }));
+    var c = C.calcPurchase(Object.assign({}, i, { cardRate: CR() }));
     var out = '<h2>النتيجة</h2>';
     if (!c.valid) {
       out += '<div class="empty">اكتب السعر والرصيد بعد الشراء لتظهر النتيجة</div>';
@@ -794,7 +812,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   });
   segInit('#b-cur', function () { buyDirty = true; buyUpdate(); });
   $('#b-save').onclick = function () {
-    var i = buyInput(), c = C.calcPurchase(Object.assign({}, i, { cardRate: S().cardRate }));
+    var i = buyInput(), c = C.calcPurchase(Object.assign({}, i, { cardRate: CR() }));
     if (!c.valid) { toast('أكمل السعر والرصيد'); return; }
     var rec = Object.assign({ id: uid(), seq: nextSeq(), type: 'purchase' }, i);
     if (!rec.name) rec.name = 'شراء';
@@ -927,7 +945,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
       if (isP) {
         Object.assign(u, { name: $('#e-name').value.trim() || 'شراء', price: P($('#e-price').value), currency: $('#e-cur').value,
           before: P($('#e-before').value), after: P($('#e-after').value), tryRate: P($('#e-try').value), market: P($('#e-market').value) });
-        if (!C.calcPurchase(Object.assign({}, u, { cardRate: S().cardRate })).valid) { toast('تحقق من الأرقام'); return; }
+        if (!C.calcPurchase(Object.assign({}, u, { cardRate: CR() })).valid) { toast('تحقق من الأرقام'); return; }
       } else {
         Object.assign(u, { amount: P($('#e-amount').value), rate: P($('#e-rate').value), note: $('#e-note').value.trim() });
         if (!(u.amount > 0 && u.rate > 0)) { toast('تحقق من الأرقام'); return; }
@@ -963,13 +981,13 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 
   /* ---------- تخطيط شراء ---------- */
   function planUpdate() {
-    var s = S(), fe = C.feeEstimate(state.records, s.cardRate);
-    var p = C.planPurchase({ price: numVal('#p-price'), currency: segVal('#p-cur'), tryRate: s.tryRate, cardRate: s.cardRate,
+    var s = S(), fe = C.feeEstimate(state.records, CR());
+    var p = C.planPurchase({ price: numVal('#p-price'), currency: segVal('#p-cur'), tryRate: s.tryRate, cardRate: CR(),
       market: s.market, margin: numVal('#p-margin'), balance: s.balance, feeEst: fe.avg > 0 ? fe.avg : 0 });
     $$('#p-margin-chips button').forEach(function (b) { b.classList.toggle('on', P(b.dataset.v) === numVal('#p-margin')); });
     if (!p.valid) { $('#p-out').innerHTML = '<div class="empty">اكتب السعر</div>'; return; }
     $('#p-out').innerHTML = (p.small && p.fee ? '<div class="alert warn">شراء صغير: أضفت رسماً متوقعاً ' + N(p.fee) + ' دينار</div>' : '') +
-      '<div class="rows">' + row('السعر بالدولار', USD(p.usd)) + row('يخصم البنك تقريباً (سعر ' + fmt(s.cardRate) + ')', N(p.base) + ' دينار') +
+      '<div class="rows">' + row('السعر بالدولار', USD(p.usd)) + row('يخصم البنك تقريباً (سعر ' + fmt(CR()) + ')', N(p.base) + ' دينار') +
       row('المطلوب مع الهامش', N(p.need) + ' دينار') + row('رصيدك الحالي', N(s.balance)) + '</div>' +
       (p.enough ? '<div class="alert good" style="margin-top:10px">✅ رصيدك يكفي. يتبقى ' + N(s.balance - p.need) + ' دينار.</div>'
         : '<div class="card" style="background:var(--primary-soft);margin:10px 0 0;box-shadow:none"><div class="muted small">أضف للبطاقة</div><div style="font-size:2rem;font-weight:700" class="num">' + fmt(Math.ceil(p.toAdd / 1000) * 1000) + '</div><div class="muted">دينار · يكلفك ' + USD(p.toAddUSD) + ' بسعر السوق ' + N(s.market) + '</div><div class="small muted">(بالضبط ' + N(p.toAdd) + '، مقرّب لأعلى لأقرب ألف)</div></div>');
@@ -985,7 +1003,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   function convUpdate() {
     var a = numVal('#c-amount'), cur = segVal('#c-cur'), s = S();
     if (!(a > 0)) { $('#c-out').innerHTML = '<div class="empty">اكتب مبلغاً</div>'; return; }
-    var rows = C.convert(a, cur, s);
+    var rows = C.convert(a, cur, Object.assign({}, s, { cardRate: CR() }));
     var h = '';
     if (cur !== 'IQD') {
       var usd = rows[0].usd;
@@ -1007,9 +1025,9 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     var a = numVal('#r-amount'), s = S();
     $$('#r-chips button').forEach(function (b) { b.classList.toggle('on', P(b.dataset.v) === a); });
     if (!(a > 0)) { $('#r-out').innerHTML = '<div class="empty">اكتب مبلغاً</div>'; return; }
-    var p = C.profitCompare(a, s);
+    var p = C.profitCompare(a, Object.assign({}, s, { cardRate: CR() }));
     $('#r-out').innerHTML = '<div class="rows">' +
-      row('بالبطاقة (' + fmt(s.cardRate) + ')', N(p.atCard) + ' دينار') +
+      row('بالبطاقة (' + fmt(CR()) + ')', N(p.atCard) + ' دينار') +
       row('بالسوق (' + fmt(s.market) + ')', N(p.atMarket) + ' دينار') +
       row('بالرسمي (' + fmt(s.official) + ')', N(p.atOfficial) + ' دينار') + '</div>' +
       '<div class="grid2" style="margin-top:12px"><div class="stat"><div class="k">مقارنة بالسوق</div><div class="v">' + SIQD(p.vsMarket) + '</div><div class="small">' + SUSD(p.vsMarketUSD) + ' ' + (p.vsMarket >= 0 ? 'توفير' : 'خسارة') + '</div></div>' +
@@ -1022,7 +1040,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   /* ---------- ملخص شهري ---------- */
   var MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
   R.monthly = function () {
-    var ms = C.monthly(state.records, S().cardRate);
+    var ms = C.monthly(state.records, CR());
     $('#m-list').innerHTML = ms.length ? ms.map(function (m) {
       var y = m.month.slice(0, 4), mo = +m.month.slice(5, 7);
       return '<div class="card"><h2>' + MONTHS[mo - 1] + ' <span class="num">' + y + '</span></h2>' +
@@ -1039,11 +1057,21 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   R.settings = function () {
     Object.keys(SF).forEach(function (k) { var v = S()[SF[k][0]]; $(k).value = fmt(v, v % 1 ? SF[k][1] : 0); });
     $('#s-ver').textContent = 'الإصدار ' + VERSION + ' · ' + state.records.length + ' سجل';
+    segSet('#s-card-mode', S().cardAuto === false ? 'manual' : 'auto');
+    cardModeUI();
   };
+  function cardModeUI() {
+    var auto = segVal('#s-card-mode') !== 'manual';
+    $('#s-card-wrap').classList.toggle('hidden', auto);
+    var cur = C.effectiveCardRate(state.records, { cardAuto: true, cardRate: S().cardRate });
+    $('#s-card-hint').innerHTML = auto ? 'المحسوب الآن: <b class="num">' + fmt(cur) + '</b> (وسيط آخر 5 مشتريات كبيرة). يتحدث لحاله مع كل شراء.' : 'تكتب السعر بنفسك.';
+  }
+  segInit('#s-card-mode', cardModeUI);
   $('#s-save').onclick = function () {
     var ok = true, upd = {};
     Object.keys(SF).forEach(function (k) { var n = P($(k).value); if (!isFinite(n) || (SF[k][0] !== 'balance' && n <= 0)) ok = false; upd[SF[k][0]] = n; });
     if (!ok) { toast('تحقق من الأرقام'); return; }
+    upd.cardAuto = segVal('#s-card-mode') !== 'manual';
     Object.assign(state.settings, upd); save(); toast('تم حفظ الأسعار'); buyDirty = false;
   };
   function backupJSON() { return JSON.stringify(Object.assign({ app: 'card-calc', exported: new Date().toISOString() }, state), null, 2); }
