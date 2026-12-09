@@ -635,7 +635,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 (function () {
   'use strict';
   var C = window.Calc, fmt = C.fmt, P = C.parseNum;
-  var KEY = 'cardCalc.v1', VERSION = '1.1.0';
+  var KEY = 'cardCalc.v1', VERSION = '1.2.0';
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -804,7 +804,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   R.buy = function () { if (!buyDirty) buyPrefill(); buyUpdate(); renderSaved(); };
   function renderSaved() {
     var r = lastSavedId && find(lastSavedId);
-    $('#b-saved').innerHTML = r ? '<div class="alert good">✅ تم الحفظ. الرصيد الجديد ' + N(S().balance) + ' دينار<div class="btn-row"><button class="btn sm" data-act="share" data-id="' + r.id + '">📤 مشاركة الملخص</button><button class="btn sm ghost" id="b-saved-x">إخفاء</button></div></div>' : '';
+    $('#b-saved').innerHTML = r ? '<div class="alert good">✅ تم الحفظ. الرصيد الجديد ' + N(S().balance) + ' دينار<div class="btn-row"><button class="btn sm" data-act="share" data-id="' + r.id + '">📤 مشاركة الملخص</button><button class="btn sm danger" data-act="del" data-id="' + r.id + '">↩️ إلغاء العملية</button></div><div class="btn-row"><button class="btn sm ghost" id="b-saved-x">إخفاء</button></div></div>' : '';
     var x = $('#b-saved-x'); if (x) x.onclick = function () { lastSavedId = null; renderSaved(); };
   }
   ['#b-name', '#b-price', '#b-before', '#b-after', '#b-try', '#b-market', '#b-date'].forEach(function (s) {
@@ -894,9 +894,16 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     var id = b.dataset.id, r = find(id), act = b.dataset.act;
     if (act === 'share' && r) share(C.shareText(r, res(r)));
     if (act === 'del' && r) {
-      if (!confirm('حذف "' + (r.name || (r.type === 'topup' ? 'تعبئة' : 'شراء')) + '"؟ الرصيد الحالي ما يتغير تلقائياً.')) return;
+      var nm = r.name || (r.type === 'topup' ? 'تعبئة' : 'شراء');
+      // حذف شراء هو آخر عملية على الرصيد (الرصيد الحالي = الرصيد بعد): نرجّع الرصيد لما قبل العملية
+      var restore = r.type === 'purchase' && S().balance === r.after && isFinite(r.before);
+      var msg = restore ? 'إلغاء "' + nm + '"؟ سيرجع رصيد البطاقة إلى ' + fmt(r.before) + ' (قبل العملية).'
+        : 'حذف "' + nm + '"؟ الرصيد الحالي ما يتغير تلقائياً.';
+      if (!confirm(msg)) return;
       state.records = state.records.filter(function (x) { return x.id !== id; });
-      save(); toast('تم الحذف'); route();
+      if (restore) S().balance = r.before;
+      if (lastSavedId === id) lastSavedId = null;
+      save(); toast(restore ? 'أُلغيت العملية والرصيد ' + fmt(r.before) : 'تم الحذف'); route();
     }
     if (act === 'edit' && r) openEdit(r);
     if (act === 'gap-topup') {
