@@ -132,6 +132,20 @@ test('إعدادات قديمة بدون cardAuto تعمل تلقائياً', ()
   assert.equal(C.effectiveCardRate(seed, { cardRate: 1500 }), 1545);
 });
 
+console.log('\nتفاصيل التعبئة');
+test('رصيد قبل وبعد التعبئة من تسلسل السجل', () => {
+  const recs = [
+    { id: 'p', seq: 1, type: 'purchase', date: '2026-12-01', after: 5000 },
+    { id: 't1', seq: 2, type: 'topup', date: '2026-12-02', amount: 2000 },
+    { id: 't2', seq: 3, type: 'topup', date: '2026-12-03', amount: 500 }
+  ];
+  const b = C.topupBalance(recs, 't2');
+  assert.equal(b.before, 7000); assert.equal(b.after, 7500);
+});
+test('تعبئة بدون شراء سابق: الرصيد غير معروف', () => {
+  assert.equal(C.topupBalance([{ id: 't', seq: 1, type: 'topup', date: '2026-12-01', amount: 2000 }], 't'), null);
+});
+
 console.log('\nالأدوات');
 const S = { tryRate: 50.85, market: 1670, official: 1520, cardRate: 1545, balance: 100000 };
 test('تنبيه التعبئة: أحسن/أسوأ من المعدل', () => {
