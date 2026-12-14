@@ -475,7 +475,9 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     var need = (base + fee) * (1 + (ok(p.margin) ? p.margin : 0) / 100);
     var balance = ok(p.balance) ? p.balance : 0;
     var toAdd = Math.max(0, need - balance);
-    return { usd: usd, base: base, fee: fee, small: small, need: need, needUSD: need / p.market,
+    // ما سيُخصم فعلاً (مع رسم الشراء الصغير، دون هامش الأمان) وما يعادله بسعر السوق
+    var deduct = base + fee, deductUSD = deduct / p.market;
+    return { usd: usd, deduct: deduct, deductUSD: deductUSD, deductTRY: deductUSD * p.tryRate, base: base, fee: fee, small: small, need: need, needUSD: need / p.market,
       toAdd: toAdd, toAddUSD: toAdd / p.market, enough: need <= balance, valid: pos(usd) && pos(p.cardRate) && pos(p.market) };
   }
 
@@ -635,7 +637,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 (function () {
   'use strict';
   var C = window.Calc, fmt = C.fmt, P = C.parseNum;
-  var KEY = 'cardCalc.v1', VERSION = '1.2.0';
+  var KEY = 'cardCalc.v1', VERSION = '1.3.0';
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -994,7 +996,9 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     $$('#p-margin-chips button').forEach(function (b) { b.classList.toggle('on', P(b.dataset.v) === numVal('#p-margin')); });
     if (!p.valid) { $('#p-out').innerHTML = '<div class="empty">اكتب السعر</div>'; return; }
     $('#p-out').innerHTML = (p.small && p.fee ? '<div class="alert warn">شراء صغير: أضفت رسماً متوقعاً ' + N(p.fee) + ' دينار</div>' : '') +
-      '<div class="rows">' + row('السعر بالدولار', USD(p.usd)) + row('يخصم البنك تقريباً (سعر ' + fmt(CR()) + ')', N(p.base) + ' دينار') +
+      '<div class="rows">' + row('السعر بالدولار', USD(p.usd)) + row('يخصم البنك تقريباً (سعر ' + fmt(CR()) + ')', N(p.deduct) + ' دينار') +
+      row('يعادل بالدولار (سوق ' + fmt(s.market) + ')', USD(p.deductUSD)) +
+      (segVal('#p-cur') === 'TRY' ? row('يعادل بالليرة', N(p.deductTRY, 2) + ' ₺') : '') +
       row('المطلوب مع الهامش', N(p.need) + ' دينار') + row('رصيدك الحالي', N(s.balance)) + '</div>' +
       (p.enough ? '<div class="alert good" style="margin-top:10px">✅ رصيدك يكفي. يتبقى ' + N(s.balance - p.need) + ' دينار.</div>'
         : '<div class="card" style="background:var(--primary-soft);margin:10px 0 0;box-shadow:none"><div class="muted small">أضف للبطاقة</div><div style="font-size:2rem;font-weight:700" class="num">' + fmt(Math.ceil(p.toAdd / 1000) * 1000) + '</div><div class="muted">دينار · يكلفك ' + USD(p.toAddUSD) + ' بسعر السوق ' + N(s.market) + '</div><div class="small muted">(بالضبط ' + N(p.toAdd) + '، مقرّب لأعلى لأقرب ألف)</div></div>');

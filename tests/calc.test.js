@@ -151,6 +151,7 @@ test('تخطيط شراء: 63,000 ليرة بهامش 3%', () => {
 test('تخطيط شراء صغير يضيف الرسم المتوقع، ورصيد كافٍ', () => {
   const p = C.planPurchase({ price: 10, currency: 'USD', tryRate: 50, cardRate: 1545, market: 1700, margin: 0, balance: 100000, feeEst: 400 });
   assert.equal(p.fee, 400); assert.equal(p.need, 15850); assert.equal(p.toAdd, 0); assert.equal(p.enough, true);
+  assert.equal(p.deduct, 15850); near(p.deductUSD, 15850 / 1700, 1e-9); near(p.deductTRY, (15850 / 1700) * 50, 1e-9);
 });
 test('محوّل: 100$ و 1,000,000 دينار', () => {
   const r = C.convert(100, 'USD', S);
