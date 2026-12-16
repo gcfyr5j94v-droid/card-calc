@@ -181,9 +181,10 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-home">
   <div class="card hero">
     <div class="lbl">رصيد البطاقة الحالي</div>
-    <div class="big num" id="h-balance">0</div><a class="adjust" href="#settings">تعديل الرصيد</a>
+    <div class="big num" id="h-balance">0</div><div style="font-size:.92rem;color:#a0fff0">متوسط تكلفة الرصيد · <b class="num" id="h-avg"></b> د.ع/$</div><a class="adjust" href="#settings">تعديل الرصيد والمتوسط</a>
     <div class="sub">دينار · يعادل <span class="num" id="h-balance-usd">$0</span> بسعر السوق</div>
   </div>
+  <a href="#settings" class="alert warn" style="text-decoration:none" id="avg-init">اضبط متوسط الرصيد من الإعدادات. سعر السوق مستخدم مؤقتاً.</a>
   <a class="exchange" href="#settings">أسعار الصرف <b dir="ltr" id="rate-preview"></b> ‹</a>
   <div class="actions"><a href="#buy"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 7h16l1 14H3L4 7 M8 9V6a4 4 0 018 0v3"/></svg>سجّل شراء</a><a href="#topup"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 6h20v14H2z M2 10h20 M12 12v6 M9 15h6"/></svg>تعبئة</a><a href="#plan"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14v17H5z M8 2v4 M16 2v4 M5 9h14 M9 15l2 2 4-5"/></svg>خطّط شراء</a><a href="#convert"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7h17l-4-4 M21 17H4l4 4"/></svg>تحويل</a><a href="#profit"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 19l7-8 4 4 7-10 M14 5h7v7"/></svg>الربح</a><a href="#history"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11a9 9 0 119 10 9 9 0 01-8-4 M3 5v6h6 M12 7v6l4 2"/></svg>السجل</a></div>
   <div class="grid2" style="margin-bottom:14px">
@@ -223,7 +224,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
       <summary class="small muted">الأسعار والتاريخ لهذه العملية</summary>
       <div class="grid2" style="margin-top:8px">
         <label class="f"><span>الدولار بالليرة</span><input class="inp n" id="b-try" inputmode="decimal"></label>
-        <label class="f"><span>سعر السوق (دينار)</span><input class="inp n" id="b-market" inputmode="decimal"></label>
+        <label class="f"><span>متوسط التكلفة (د.ع/$)</span><input readonly class="inp" id="b-market" inputmode="decimal"></label>
       </div>
       <label class="f"><span>التاريخ</span><input class="inp" type="date" id="b-date"></label>
     </details>
@@ -237,7 +238,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   <div id="t-advice"></div>
   <div class="card">
     <label class="f"><span>كم دينار أُضيف للبطاقة؟</span><input class="inp n" id="t-amount" inputmode="numeric" placeholder="0"></label>
-    <label class="f"><span>بأي سعر اشتريت الدولار؟ (دينار)</span><input class="inp n" id="t-rate" inputmode="decimal"></label>
+    <label class="f"><span>سعر التعبئة (دينار لكل دولار)</span><input class="inp n" id="t-rate" inputmode="decimal"></label>
     <label class="f"><span>التاريخ</span><input class="inp" type="date" id="t-date"></label>
     <label class="f"><span>ملاحظة (اختياري)</span><input class="inp" id="t-note" autocomplete="off"></label>
     <div class="rows" id="t-result"></div>
@@ -322,6 +323,8 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
       <div class="seg" id="s-card-mode"><button type="button" data-v="auto">تلقائي</button><button type="button" data-v="manual">يدوي</button></div>
       <div class="small muted" id="s-card-hint" style="margin-top:6px"></div></div>
     <label class="f" id="s-card-wrap"><span>سعر البطاقة اليدوي (دينار)</span><input class="inp n" id="s-card" inputmode="decimal"></label>
+    <label class="f"><span>متوسط تكلفة الرصيد (دينار لكل دولار)</span><input id="s-avg" class="inp n" inputmode="decimal"></label>
+    <p class="small muted">أدخل متوسط الرصيد الموجود مرة واحدة. يتحدّث عند التعبئة ويبقى ثابتاً عند الشراء. تعديل سجل قديم لا يغيّر المتوسط الحالي.</p>
     <label class="f"><span>رصيد البطاقة الحالي (دينار)</span><input class="inp n" id="s-balance" inputmode="numeric"></label>
     <button class="btn" id="s-save" type="button">حفظ الأسعار</button>
   </div>
@@ -635,7 +638,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
       '💵 السعر: ' + priceStr + (rec.currency === 'USD' ? '' : ' ($' + fmt(c.usd, 2) + ')'),
       '💳 المخصوم من البطاقة: ' + fmt(c.deducted) + ' دينار',
       '🏦 سعر البنك الفعلي: ' + fmt(c.bankRate) + ' دينار/$',
-      '📈 سعر السوق: ' + fmt(rec.market) + ' دينار/$',
+      (rec.marketSpot ? 'متوسط تكلفة الرصيد: ' + fmt(rec.market, 2) : '📈 سعر السوق: ' + fmt(rec.market)) + ' دينار/$',
       '💲 التكلفة الحقيقية: $' + fmt(c.costUSD, 2) + ' (' + fmt(c.costTRY) + ' ليرة)',
       (c.profitUSD >= 0 ? '✅ الربح: $' : '🔻 الخسارة: $') + fmt(Math.abs(c.profitUSD), 2) + ' (' + fmt(Math.abs(c.profitIQD)) + ' دينار)',
       '— حاسبة البطاقة'
@@ -673,7 +676,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 (function () {
   'use strict';
   var C = window.Calc, fmt = C.fmt, P = C.parseNum;
-  var KEY = 'cardCalc.v1', VERSION = '1.5.0';
+  var KEY = 'cardCalc.v1', VERSION = '1.6.0';
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -701,6 +704,14 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   function nextSeq() { state.seq = (state.seq || 100) + 10; return state.seq; }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function S() { return state.settings; }
+  function basis() { return S().avgRate > 0 ? S().avgRate : S().market; }
+  function confirmBasis() {
+    return S().avgRate > 0 || S().balance <= 0 || confirm('لم تضبط متوسط الرصيد بعد. اعتماد ' + fmt(S().market, 2) + ' دينار للدولار للرصيد السابق؟ للإدخال اليدوي اختر إلغاء ثم الإعدادات.');
+  }
+  function blended(amount, rate) {
+    var old = Math.max(0, S().balance);
+    return old ? (old + amount) / (old / basis() + amount / rate) : rate;
+  }
   function CR() { return C.effectiveCardRate(state.records, S()); }
   function sorted() { return C.sortRecords(state.records); }
   function purchases() { return sorted().filter(function (r) { return r.type === 'purchase'; }); }
@@ -755,6 +766,8 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     $('#rate-preview').textContent = '1 USD = ' + fmt(s.tryRate, 2) + ' TRY';
     $('#h-balance').textContent = fmt(s.balance);
     $('#h-balance-usd').textContent = '$' + fmt(s.balance / s.market, 2);
+    $('#avg-init').style.display = S().avgRate > 0 || S().balance <= 0 ? 'none' : 'block';
+    $('#h-avg').textContent = fmt(basis(), 2);
     $('#h-market').textContent = fmt(s.market);
     $('#h-card').textContent = fmt(CR());
     var months = C.monthly(state.records, CR()), mk = today().slice(0, 7);
@@ -792,14 +805,14 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     var s = S();
     $('#b-name').value = ''; $('#b-price').value = ''; $('#b-after').value = ''; $('#b-sms').value = '';
     $('#b-sms-out').innerHTML = '';
-    setNum('#b-before', s.balance); setNum('#b-try', s.tryRate, 2); setNum('#b-market', s.market);
+    setNum('#b-before', s.balance); setNum('#b-try', s.tryRate, 2); setNum('#b-market', basis(), 2);
     $('#b-date').value = today(); segSet('#b-cur', 'TRY');
     buyDirty = false;
   }
   function buyInput() {
     return { name: $('#b-name').value.trim(), date: $('#b-date').value || today(), price: numVal('#b-price'),
       currency: segVal('#b-cur'), before: numVal('#b-before'), after: numVal('#b-after'),
-      tryRate: numVal('#b-try'), market: numVal('#b-market') };
+      tryRate: numVal('#b-try'), market: basis(), marketSpot: S().market };
   }
   function buyUpdate() {
     var s = S(), i = buyInput();
@@ -831,7 +844,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
         row('المخصوم', N(c.deducted) + ' دينار') +
         row('السعر بالدولار', USD(c.usd)) +
         row('سعر البنك الفعلي', N(c.bankRate)) +
-        row('التكلفة بالدولار (سوق)', USD(c.costUSD)) +
+        row('التكلفة بالدولار', USD(c.costUSD)) +
         row('التكلفة بالليرة', N(c.costTRY) + ' ₺') +
         row(c.profitUSD >= 0 ? 'الربح' : 'الخسارة', SUSD(c.profitUSD) + ' <span class="small muted">(' + SIQD(c.profitIQD) + ' د)</span>', 'total') +
         '</div>';
@@ -853,11 +866,12 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   $('#b-save').onclick = function () {
     var i = buyInput(), c = C.calcPurchase(Object.assign({}, i, { cardRate: CR() }));
     if (!c.valid) { toast('أكمل السعر والرصيد'); return; }
+    if (!confirmBasis()) return;
     var rec = Object.assign({ id: uid(), seq: nextSeq(), type: 'purchase' }, i);
     if (!rec.name) rec.name = 'شراء';
     state.records.push(rec);
     S().balance = i.after;
-    S().tryRate = i.tryRate; S().market = i.market;
+    S().tryRate = i.tryRate; S().avgRate = i.market;
     save(); lastSavedId = rec.id; buyPrefill(); buyUpdate(); renderSaved();
     $('#b-sms-box').open = false;
     window.scrollTo(0, 0);
@@ -886,7 +900,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     $('#t-advice').innerHTML = adviceHTML(isFinite(rate) ? rate : S().market) ||
       '<div class="alert info">أول تعبئة تسجّلها؟ بعدها راح أقارن لك كل سعر بمعدل تعبئاتك.</div>';
     $('#t-result').innerHTML = isFinite(t.usd) ?
-      row('الكلفة بالدولار', USD(t.usd)) + row('الرصيد بعد التعبئة', N(S().balance + a) + ' دينار', 'total') : '';
+      row('الكلفة بالدولار', USD(t.usd)) + row('المتوسط بعد التعبئة (د.ع/$)', N(blended(a, rate), 2)) + row('الرصيد بعد التعبئة', N(S().balance + a) + ' دينار', 'total') : '';
   }
   R.topup = function () {
     if (!$('#t-amount').value) { setNum('#t-rate', S().market); $('#t-date').value = today(); }
@@ -896,8 +910,10 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   $('#t-save').onclick = function () {
     var a = numVal('#t-amount'), rate = numVal('#t-rate');
     if (!(a > 0) || !(rate > 0)) { toast('اكتب المبلغ والسعر'); return; }
+    if (!confirmBasis()) return;
     state.records.push({ id: uid(), seq: nextSeq(), type: 'topup', date: $('#t-date').value || today(), amount: a, rate: rate, note: $('#t-note').value.trim() });
-    S().balance += a;
+    S().avgRate = blended(a, rate);
+    S().balance += a; buyDirty = false;
     save();
     $('#t-amount').value = ''; $('#t-note').value = '';
     toast('تمت التعبئة. الرصيد ' + fmt(S().balance));
@@ -943,9 +959,9 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
         row('المخصوم من البطاقة', N(c.deducted) + ' دينار') +
         row('الرصيد بعد', N(r.after) + ' دينار') +
         row('سعر البنك الفعلي', N(c.bankRate)) +
-        row('سعر السوق وقتها', N(r.market)) +
+        (r.marketSpot ? row('متوسط تكلفة الرصيد', N(r.market, 2)) : '') + row('سعر السوق وقتها', N(r.marketSpot || r.market)) +
         row('الدولار بالليرة وقتها', N(r.tryRate, 2)) +
-        row('التكلفة بالدولار (سوق)', USD(c.costUSD)) +
+        row('التكلفة بالدولار', USD(c.costUSD)) +
         row('التكلفة بالليرة', N(c.costTRY, 2) + ' ₺') +
         row(c.profitUSD >= 0 ? 'الربح' : 'الخسارة', SUSD(c.profitUSD), 'total') +
         row(c.profitUSD >= 0 ? 'الربح بالدينار' : 'الخسارة بالدينار', SIQD(c.profitIQD) + ' دينار') +
@@ -1033,7 +1049,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     if (isP) {
       h += f('e-name', 'الاسم', r.name) + '<div class="grid2">' + f('e-price', 'السعر', r.price, 1) +
         '<label class="f"><span>العملة</span><select class="inp" id="e-cur"><option value="TRY"' + (r.currency === 'TRY' ? ' selected' : '') + '>ليرة</option><option value="USD"' + (r.currency === 'USD' ? ' selected' : '') + '>دولار</option></select></label>' +
-        f('e-before', 'الرصيد قبل', r.before, 1) + f('e-after', 'الرصيد بعد', r.after, 1) + f('e-try', 'الدولار بالليرة', r.tryRate, 1) + f('e-market', 'سعر السوق', r.market, 1) + '</div>';
+        f('e-before', 'الرصيد قبل', r.before, 1) + f('e-after', 'الرصيد بعد', r.after, 1) + f('e-try', 'الدولار بالليرة', r.tryRate, 1) + f('e-market', r.marketSpot ? 'متوسط تكلفة الرصيد' : 'سعر السوق', r.market, 1) + '</div>';
     } else {
       h += '<div class="grid2">' + f('e-amount', 'المبلغ (دينار)', r.amount, 1) + f('e-rate', 'السعر', r.rate, 1) + '</div>' + f('e-note', 'ملاحظة', r.note || '');
     }
@@ -1052,6 +1068,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
         Object.assign(u, { amount: P($('#e-amount').value), rate: P($('#e-rate').value), note: $('#e-note').value.trim() });
         if (!(u.amount > 0 && u.rate > 0)) { toast('تحقق من الأرقام'); return; }
       }
+      if (isP && u.market === P(fmt(r.market, 2))) u.market = r.market;
       Object.assign(r, u); save(); dlg.close(); toast('تم التعديل'); route();
     };
   }
@@ -1160,6 +1177,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   var SF = { '#s-try': ['tryRate', 2], '#s-market': ['market', 0], '#s-official': ['official', 0], '#s-card': ['cardRate', 0], '#s-balance': ['balance', 0] };
   R.settings = function () {
     Object.keys(SF).forEach(function (k) { var v = S()[SF[k][0]]; $(k).value = fmt(v, v % 1 ? SF[k][1] : 0); });
+    setNum('#s-avg', basis(), 2);
     $('#s-ver').textContent = 'الإصدار ' + VERSION + ' · ' + state.records.length + ' سجل';
     segSet('#s-card-mode', S().cardAuto === false ? 'manual' : 'auto');
     cardModeUI();
@@ -1175,6 +1193,9 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     var ok = true, upd = {};
     Object.keys(SF).forEach(function (k) { var n = P($(k).value); if (!isFinite(n) || (SF[k][0] !== 'balance' && n <= 0)) ok = false; upd[SF[k][0]] = n; });
     if (!ok) { toast('تحقق من الأرقام'); return; }
+    var avg = numVal('#s-avg');
+    if (!(avg > 0)) { toast('أدخل متوسط تكلفة الرصيد'); return; }
+    upd.avgRate = S().avgRate && avg === P(fmt(S().avgRate, 2)) ? S().avgRate : avg;
     upd.cardAuto = segVal('#s-card-mode') !== 'manual';
     Object.assign(state.settings, upd); save(); toast('تم حفظ الأسعار'); buyDirty = false;
   };
