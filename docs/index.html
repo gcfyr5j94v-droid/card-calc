@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>حاسبة البطاقة</title>
 <meta name="description" content="احسب سعر البنك الفعلي وكم وفّرت عند الشراء من تركيا ببطاقتك العراقية">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f4f7f5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#eef4f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#eef4f8" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -24,7 +24,7 @@
 @font-face{font-family:"Plex Local";src:local("IBM Plex Sans Arabic SemiBold"),local("IBMPlexSansArabic-SemiBold");font-weight:600;font-display:swap}
 @font-face{font-family:"Plex Local";src:local("IBM Plex Sans Arabic Bold"),local("IBMPlexSansArabic-Bold");font-weight:700;font-display:swap}
 :root{
-  --bg:#f4f7f5;--card:#ffffff;--card2:#eef3f0;--text:#17221d;--muted:#5d6b64;--line:#dde6e1;
+  --bg:#eef4f8;--card:#ffffff;--card2:#eef3f0;--text:#17221d;--muted:#5d6b64;--line:#dde6e1;
   --primary:#2f7d5b;--primary-2:#256a4c;--primary-soft:#e3f1ea;--on-primary:#ffffff;
   --green:#1e8a4c;--red:#c0392b;--red-soft:#fbeaea;--amber:#a86a00;--amber-soft:#fff4dc;
   --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(20,60,40,.06);
@@ -33,7 +33,7 @@
 }
 @media (prefers-color-scheme:dark){
   :root{
-    --bg:#0f1512;--card:#18211c;--card2:#1f2a24;--text:#e8efeb;--muted:#93a39b;--line:#2a3730;
+    --bg:#eef4f8;--card:#18211c;--card2:#1f2a24;--text:#e8efeb;--muted:#93a39b;--line:#2a3730;
     --primary:#4fb487;--primary-2:#5fc497;--primary-soft:#1d3328;--on-primary:#06140d;
     --green:#4cd98a;--red:#ff6b6b;--red-soft:#3a1f1f;--amber:#f2b648;--amber-soft:#3a2f17;
     --shadow:0 1px 2px rgba(0,0,0,.3);
@@ -146,6 +146,25 @@ dialog h2{margin:0 0 12px;font-size:1.1rem}
 .hidden{display:none!important}
 .empty{color:var(--muted);text-align:center;padding:18px 0}
 details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+
+:root{--bg:#eef4f8;--card:#fff;--card2:#f7f9fc;--text:#112c46;--muted:#52697b;--line:#dbe5ec;--primary:#007869;--primary-2:#065c55;--primary-soft:#daf6ee;--on-primary:white;--green:#087653;--red:#b4352a;--red-soft:#ffebe9;--amber:#905300;--amber-soft:#fff4dc;--radius:20px;--shadow:0 2px 9px #142d4709;color-scheme:light}
+.card,.stat,.exchange,.actions{border:1px solid var(--line)}
+.inp{background:#f7f9fc}
+#v-home .stat,.exchange,.actions{background:white}
+.hero{background:linear-gradient(120deg,#085d70,#112747 72%);position:relative;overflow:hidden;isolation:isolate;text-align:right;padding:20px 22px;box-shadow:0 9px 20px #142d4714}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse 125px 165px at 0% 110%,transparent 0 6px,#79ffdf38 7px,transparent 8px);mask-image:linear-gradient(90deg,black,transparent 70%)}
+.hero .big{text-align:right;font-size:2.2rem}
+.hero .big:before{content:"د.ع ";font-size:1rem;color:#8bf1dc}
+.hero .sub{opacity:1;font-size:.85rem}
+.adjust{display:inline-block;border:1px solid #ffffff45;color:white;background:#ffffff15;padding:4px 12px;border-radius:10px;margin:4px 0 8px;font-size:.84rem;text-decoration:none}
+.exchange,.actions{margin-bottom:14px;border-radius:18px}
+.exchange{display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none;padding:12px 16px;font-weight:600}
+.exchange b{margin-inline-end:auto;font-size:.83rem;color:var(--primary);margin-right:auto;margin-left:0}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px}
+.actions a{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;color:var(--text);font-weight:600;font-size:clamp(12px,3.6vw,15px);text-decoration:none;border-radius:13px}
+.actions svg{width:19px;height:19px;color:var(--primary)}
+.actions a:first-child,.actions a:active{background:var(--primary);color:white}
+.actions a:first-child svg,.actions a:active svg{color:white}
 </style>
 </head>
 <body>
@@ -162,10 +181,11 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-home">
   <div class="card hero">
     <div class="lbl">رصيد البطاقة الحالي</div>
-    <div class="big num" id="h-balance">0</div>
+    <div class="big num" id="h-balance">0</div><a class="adjust" href="#settings">تعديل الرصيد</a>
     <div class="sub">دينار · يعادل <span class="num" id="h-balance-usd">$0</span> بسعر السوق</div>
   </div>
-  <a class="btn xl" href="#buy" style="margin-bottom:14px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> شراء جديد</a>
+  <a class="exchange" href="#settings">أسعار الصرف <b dir="ltr" id="rate-preview"></b> ‹</a>
+  <div class="actions"><a href="#buy"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 7h16l1 14H3L4 7 M8 9V6a4 4 0 018 0v3"/></svg>سجّل شراء</a><a href="#topup"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 6h20v14H2z M2 10h20 M12 12v6 M9 15h6"/></svg>تعبئة</a><a href="#plan"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14v17H5z M8 2v4 M16 2v4 M5 9h14 M9 15l2 2 4-5"/></svg>خطّط شراء</a><a href="#convert"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7h17l-4-4 M21 17H4l4 4"/></svg>تحويل</a><a href="#profit"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 19l7-8 4 4 7-10 M14 5h7v7"/></svg>الربح</a><a href="#history"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11a9 9 0 119 10 9 9 0 01-8-4 M3 5v6h6 M12 7v6l4 2"/></svg>السجل</a></div>
   <div class="grid2" style="margin-bottom:14px">
     <div class="stat"><div class="k">ربح هذا الشهر</div><div class="v num" id="h-month">$0</div><div class="small muted" id="h-month-sub"></div></div>
     <div class="stat"><div class="k">سعر السوق الآن</div><div class="v num" id="h-market">0</div><div class="small muted">البطاقة: <span class="num" id="h-card">0</span></div></div>
@@ -653,7 +673,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 (function () {
   'use strict';
   var C = window.Calc, fmt = C.fmt, P = C.parseNum;
-  var KEY = 'cardCalc.v1', VERSION = '1.4.0';
+  var KEY = 'cardCalc.v1', VERSION = '1.5.0';
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -732,6 +752,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   /* ---------- الرئيسية ---------- */
   R.home = function () {
     var s = S();
+    $('#rate-preview').textContent = '1 USD = ' + fmt(s.tryRate, 2) + ' TRY';
     $('#h-balance').textContent = fmt(s.balance);
     $('#h-balance-usd').textContent = '$' + fmt(s.balance / s.market, 2);
     $('#h-market').textContent = fmt(s.market);
